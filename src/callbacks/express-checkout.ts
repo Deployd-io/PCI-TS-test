@@ -1,3 +1,4 @@
+const logger = console;
 import { code, str } from '../core/coerce';
 import { ValidationError } from '../core/errors';
 import { Issues } from '../core/validate';
@@ -36,10 +37,12 @@ const OPTIONAL = [
 
 /** The optional fields that are present and not blank, as strings. */
 function optionalFields(body: Record<string, unknown>): Partial<ExpressCheckoutCallback> {
+logger.debug(`>>> Entering optionalFields(body=${body})`, { "event.action": "optionalFields" });
   const out: Partial<Record<(typeof OPTIONAL)[number][1], string>> = {};
   for (const [key, name] of OPTIONAL) {
     if (Object.hasOwn(body, key) && !isBlank(body[key])) out[name] = str(body[key]);
   }
+logger.debug(`<<< Exiting optionalFields(body=${body})`, { "event.action": "optionalFields" });
   return out;
 }
 
@@ -49,20 +52,24 @@ function optionalFields(body: Record<string, unknown>): Partial<ExpressCheckoutC
  * malformed.
  */
 export function parseExpressCheckoutCallback(body: unknown): ExpressCheckoutCallback {
+logger.debug(`>>> Entering parseExpressCheckoutCallback(body=${body})`, { "event.action": "parseExpressCheckoutCallback" });
   if (!isRecord(body)) {
     throw new ValidationError('parseExpressCheckoutCallback', [
       { path: 'body', message: 'is required' },
     ]);
   }
   const issues = new Issues();
+logger.debug(`parseExpressCheckoutCallback(body=${body}): issues → ${issues}`, { "event.action": "parseExpressCheckoutCallback" });
   requireValue(issues, 'resultCode', body.resultCode);
   requireValue(issues, 'requestId', body.requestId);
   const amountCents = requireValue(issues, 'amount', body.amount)
     ? readCents(issues, 'amount', body.amount)
     : undefined;
   issues.throwIfAny('parseExpressCheckoutCallback');
+logger.debug(`parseExpressCheckoutCallback(body=${body}): amountCents → ${amountCents}`, { "event.action": "parseExpressCheckoutCallback" });
 
   const resultCode = code(body.resultCode);
+logger.debug(`<<< Exiting parseExpressCheckoutCallback(body=${body})`, { "event.action": "parseExpressCheckoutCallback" });
   return {
     resultCode,
     resultDesc: str(body.resultDesc),

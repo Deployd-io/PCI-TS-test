@@ -11,6 +11,7 @@ import {
 } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import type { InitiatorResponse } from './shared';
+const logger = console;
 
 /** Fields shared by every Business to Business (B2B) payment. */
 interface B2BCommon {
@@ -267,7 +268,10 @@ function remitTax(ctx: Context, input: B2BTaxInput): Promise<InitiatorResponse> 
 }
 
 /** A string with something other than whitespace in it. */
-const isFilled = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+const isFilled = (value: unknown): boolean => {
+    logger.debug(`>>> Entering isFilled(value=${value})`, { "event.action": "isFilled", "logrite.value": value });
+    return typeof value === 'string' && value.trim() !== '';
+};
 
 /** Validates an Express CheckOut push and returns the request ID to send. */
 function checkExpressCheckout(ctx: Context, input: B2BExpressCheckoutInput): string {

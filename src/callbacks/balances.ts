@@ -1,3 +1,4 @@
+const logger = console;
 import { ValidationError } from '../core/errors';
 import { Issues } from '../core/validate';
 import { readCents } from './shared';
@@ -34,10 +35,12 @@ const AMOUNTS = [
  * string throws `ValidationError`.
  */
 export function parseBalances(value: unknown): AccountBalanceEntry[] {
+logger.debug(`>>> Entering parseBalances(value=${value})`, { "event.action": "parseBalances", "logrite.value": value });
   if (typeof value !== 'string') {
     throw new ValidationError('parseBalances', [{ path: 'value', message: 'must be a string' }]);
   }
   const issues = new Issues();
+logger.debug(`parseBalances(value=${value}): issues → ${issues}`, { "event.action": "parseBalances", "logrite.value": value });
   const entries: AccountBalanceEntry[] = [];
   value
     .split('&')
@@ -63,5 +66,6 @@ export function parseBalances(value: unknown): AccountBalanceEntry[] {
       entries.push(entry);
     });
   issues.throwIfAny('parseBalances');
+logger.debug(`<<< Exiting parseBalances(value=${value})`, { "event.action": "parseBalances", "logrite.value": value });
   return entries;
 }

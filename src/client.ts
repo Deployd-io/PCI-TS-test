@@ -1,3 +1,4 @@
+const logger = console;
 import { accountBalance, type AccountBalanceApi } from './apis/account-balance';
 import { b2b, type B2BApi } from './apis/b2b';
 import { bonga, type BongaApi } from './apis/bonga';
@@ -144,8 +145,10 @@ const isTokenError = (error: unknown): boolean =>
  * key, if there is one. Throws `ValidationError` listing every problem.
  */
 function validateConfig(config: MpesaConfig): RsaPublicKey | undefined {
+logger.debug(`>>> Entering validateConfig(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}])`, { "event.action": "validateConfig" });
   const issues = new Issues();
   if (config.environment !== 'sandbox' && config.environment !== 'production') {
+	logger.debug(`validateConfig(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}]): issues → ${issues}`, { "event.action": "validateConfig" });
     issues.add('environment', "must be 'sandbox' or 'production'");
   }
   if (!config.consumerKey) issues.add('consumerKey', 'is required');
@@ -161,22 +164,26 @@ function validateConfig(config: MpesaConfig): RsaPublicKey | undefined {
       String(initiator.password),
     );
   }
+logger.debug(`<<< Exiting validateConfig(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}])`, { "event.action": "validateConfig" });
   return undefined;
 }
 
 /** Reports a Bill Manager config without a usable `appKey`. */
 function checkBillManager(issues: Issues, billManager: unknown): void {
+logger.debug(`>>> Entering checkBillManager(issues=${issues},billManager=${billManager})`, { "event.action": "checkBillManager", "logrite.issues": issues, "logrite.billManager": billManager });
   const appKey =
     typeof billManager === 'object' && billManager !== null
       ? (billManager as Record<string, unknown>).appKey
       : undefined;
   if (typeof appKey !== 'string' || appKey.trim() === '') {
     issues.add('billManager.appKey', 'must be a non-empty string');
+	logger.debug(`<<< Exiting checkBillManager(issues=${issues},billManager=${billManager})`, { "event.action": "checkBillManager", "logrite.issues": issues, "logrite.billManager": billManager });
   }
 }
 
 /** Reports a missing name, and an initiator with neither a password and certificate nor a credential. */
 function checkInitiator(issues: Issues, initiator: Record<string, unknown>): void {
+logger.debug(`>>> Entering checkInitiator(issues=${issues},initiator=${initiator})`, { "event.action": "checkInitiator", "logrite.issues": issues, "logrite.initiator": initiator });
   if (!initiator.name) issues.add('initiator.name', 'is required');
   if ('securityCredential' in initiator) {
     if (!initiator.securityCredential) issues.add('initiator.securityCredential', 'is required');
@@ -184,6 +191,7 @@ function checkInitiator(issues: Issues, initiator: Record<string, unknown>): voi
     issues.add('initiator', 'needs either password and certificate, or securityCredential');
   } else if (!initiator.certificate) {
     issues.add('initiator.certificate', 'is required when initiator.password is set');
+	logger.debug(`<<< Exiting checkInitiator(issues=${issues},initiator=${initiator})`, { "event.action": "checkInitiator", "logrite.issues": issues, "logrite.initiator": initiator });
   }
 }
 
@@ -231,6 +239,7 @@ export function createContext(config: MpesaConfig, clock: () => Date = () => new
     ...(config.onWarning ? { onWarning: config.onWarning } : {}),
   });
 
+logger.warn(`createContext(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}],clock=${clock}): key → ${key}`, { "event.action": "createContext", "logrite.clock": clock });
   let credential: Promise<{ name: string; credential: string }> | undefined;
 
   const send = <T>(path: string, body: unknown, token: string, options: PostOptions): Promise<T> =>
@@ -248,16 +257,24 @@ export function createContext(config: MpesaConfig, clock: () => Date = () => new
     now: clock,
 
     async post<T>(path: string, body: unknown, options: PostOptions = {}): Promise<T> {
+	logger.debug(`>>> Entering post(path=${path},body=${body},options=${options})`, { "event.action": "post", "logrite.path": path, "logrite.options": options });
       const token = await tokens.get();
+	logger.debug(`createContext(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}],clock=${clock}): send → ${send}`, { "event.action": "createContext", "logrite.clock": clock });
       try {
+		logger.warn(`post(path=${path},body=${body},options=${options}): token → <redacted>`, { "event.action": "post", "logrite.path": path, "logrite.options": options });
         return await send<T>(path, body, token, options);
       } catch (error) {
+		logger.error(`Exception in createContext(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}],clock=${clock}): ${(error as Error).message}`, error, { "event.action": "createContext", "event.category": "process", "logrite.clock": clock });
+		logger.error(`Exception in post(path=${path},body=${body},options=${options}): ${(error as Error).message}`, error, { "event.action": "post", "event.category": "process", "logrite.path": path, "logrite.options": options });
         if (!isTokenError(error)) throw error;
+		logger.debug(`<<< Exiting post(path=${path},body=${body},options=${options})`, { "event.action": "post", "logrite.path": path, "logrite.options": options });
         return send<T>(path, body, await tokens.refresh(token), options);
       }
+	const startTime: number = Date.now();
     },
 
     securityCredential(api: string) {
+	logger.debug(`>>> Entering securityCredential(api=${api})`, { "event.action": "securityCredential", "logrite.api": api });
       const initiator = config.initiator;
       if (!initiator) {
         return Promise.reject(
@@ -274,12 +291,14 @@ export function createContext(config: MpesaConfig, clock: () => Date = () => new
               `The initiator certificate expired on ${key.notAfter.toISOString()}; download the current certificate from the Daraja portal.`,
             );
           } catch {
+			logger.error(`Exception in securityCredential(api=${api}): (no error binding)`, { "event.action": "securityCredential", "event.category": "process", "logrite.api": api });
             // A failing warning hook must not break the request.
           }
         }
         return { name: initiator.name, credential: encryptPkcs1v15(key!, initiator.password) };
       })().catch((error: unknown) => {
         credential = undefined;
+	logger.debug(`<<< Exiting securityCredential(api=${api})`, { "event.action": "securityCredential", "logrite.api": api });
         throw error;
       });
       return credential;
@@ -293,7 +312,9 @@ export function createContext(config: MpesaConfig, clock: () => Date = () => new
  * certificate or a password too long for its key.
  */
 export function createMpesa(config: MpesaConfig): Mpesa {
+logger.debug(`>>> Entering createMpesa(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}])`, { "event.action": "createMpesa" });
   const ctx = createContext(config);
+logger.debug(`<<< Exiting createMpesa(config=[consumerKey=${config?.consumerKey}, passkey=${config?.passkey}, timeoutMs=${config?.timeoutMs}])`, { "event.action": "createMpesa" });
   return {
     environment: ctx.environment,
     stkPush: stkPush(ctx),

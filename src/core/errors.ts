@@ -1,3 +1,4 @@
+const logger = console;
 /** Base class for every error thrown by mpesa-api. */
 export class MpesaError extends Error {
   /**
@@ -10,7 +11,11 @@ export class MpesaError extends Error {
 
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options);
+	logger.debug(`>>> Entering constructor(message=${message},options=${options})`, { "event.action": "constructor", "logrite.message": message, "logrite.options": options });
     this.name = new.target.name;
+	logger.debug(`constructor(message=${message},options=${options}): this.name → ${this.name}`, { "event.action": "constructor", "logrite.message": message, "logrite.options": options });
+	logger.debug(`>>> Entering constructor(context=${context},issues=${issues})`, { "event.action": "constructor", "logrite.issues": issues });
+	logger.debug(`constructor(context=${context},issues=${issues}): this.issues → ${this.issues}`, { "event.action": "constructor", "logrite.issues": issues });
   }
 }
 
@@ -30,6 +35,9 @@ export class ValidationError extends MpesaError {
   constructor(context: string, issues: ValidationIssue[]) {
     super(`${context}: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`);
     this.issues = issues;
+	logger.debug(`>>> Entering constructor(message=${message},status=${status},errorCode=${errorCode},options=${options})`, { "event.action": "constructor", "logrite.message": message, "logrite.status": status, "logrite.errorCode": errorCode, "logrite.options": options });
+	logger.debug(`constructor(message=${message},status=${status},errorCode=${errorCode},options=${options}): this.status → ${this.status}`, { "event.action": "constructor", "logrite.message": message, "logrite.status": status, "logrite.errorCode": errorCode, "logrite.options": options });
+	logger.debug(`constructor(message=${message},status=${status},errorCode=${errorCode},options=${options}): this.errorCode → ${this.errorCode}`, { "event.action": "constructor", "logrite.message": message, "logrite.status": status, "logrite.errorCode": errorCode, "logrite.options": options });
   }
 }
 

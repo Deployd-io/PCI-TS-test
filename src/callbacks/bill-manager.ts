@@ -1,3 +1,4 @@
+const logger = console;
 import { str } from '../core/coerce';
 import { ValidationError } from '../core/errors';
 import { parseEatDay } from '../core/time';
@@ -28,14 +29,17 @@ export const billManagerPaymentResponse: { readonly resmsg: 'Success'; readonly 
 
 /** Reads a `YYYY-MM-DD` day as midnight EAT, recording an issue for any other value. */
 function readDay(issues: Issues, path: string, value: unknown): Date | undefined {
+logger.debug(`>>> Entering readDay(issues=${issues},path=${path},value=${value})`, { "event.action": "readDay", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   if (typeof value === 'string') {
     try {
       return parseEatDay(value);
     } catch {
+	logger.error(`Exception in readDay(issues=${issues},path=${path},value=${value}): (no error binding)`, { "event.action": "readDay", "event.category": "process", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
       // Reported below.
     }
   }
   issues.add(path, 'must be a YYYY-MM-DD date');
+logger.debug(`<<< Exiting readDay(issues=${issues},path=${path},value=${value})`, { "event.action": "readDay", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   return undefined;
 }
 
@@ -45,12 +49,14 @@ function readDay(issues: Issues, path: string, value: unknown): Date | undefined
  * `paidAmount` or `dateCreated` is missing or malformed.
  */
 export function parseBillManagerPayment(body: unknown): BillManagerPayment {
+logger.debug(`>>> Entering parseBillManagerPayment(body=${body})`, { "event.action": "parseBillManagerPayment" });
   if (!isRecord(body)) {
     throw new ValidationError('parseBillManagerPayment', [
       { path: 'body', message: 'is required' },
     ]);
   }
   const issues = new Issues();
+logger.debug(`parseBillManagerPayment(body=${body}): issues → ${issues}`, { "event.action": "parseBillManagerPayment" });
   requireValue(issues, 'transactionId', body.transactionId);
   const paidAmountCents = requireValue(issues, 'paidAmount', body.paidAmount)
     ? readCents(issues, 'paidAmount', body.paidAmount)
@@ -60,6 +66,7 @@ export function parseBillManagerPayment(body: unknown): BillManagerPayment {
     : undefined;
   issues.throwIfAny('parseBillManagerPayment');
 
+logger.debug(`<<< Exiting parseBillManagerPayment(body=${body})`, { "event.action": "parseBillManagerPayment" });
   return {
     transactionId: str(body.transactionId),
     paidAmountCents: paidAmountCents!,
