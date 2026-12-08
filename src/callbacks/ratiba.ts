@@ -1,3 +1,4 @@
+const logger = console;
 import { code, str } from '../core/coerce';
 import { ValidationError } from '../core/errors';
 import { Issues } from '../core/validate';
@@ -34,23 +35,30 @@ const pick = (record: Record<string, unknown>, camel: string, pascal: string): u
 
 /** Flattens `responseData` (`{ name, value }` or `{ Name, Value }` entries) into strings. */
 function readData(body: unknown): Record<string, string> {
+logger.debug(`>>> Entering readData(body=${body})`, { "event.action": "readData" });
   const data = Object.create(null) as Record<string, string>;
   if (!isRecord(body)) return data;
+logger.debug(`readData(body=${body}): data → ${data}`, { "event.action": "readData" });
   for (const entry of asList(pick(body, 'responseData', 'ResponseData'))) {
     if (!isRecord(entry)) continue;
     const name = pick(entry, 'name', 'Name');
+	logger.debug(`readData(body=${body}): name → ${name}`, { "event.action": "readData" });
     const value = pick(entry, 'value', 'Value');
+	logger.debug(`readData(body=${body}): value → ${value}`, { "event.action": "readData" });
     if (typeof name !== 'string' || isBlank(value)) continue;
     setOwn(data, name, str(value));
   }
+logger.debug(`<<< Exiting readData(body=${body})`, { "event.action": "readData" });
   return data;
 }
 
 /** The optional fields read from `data`, when present. */
 function optionalFields(data: Record<string, string>): Partial<RatibaCallback> {
+logger.debug(`>>> Entering optionalFields(data=${data})`, { "event.action": "optionalFields" });
   const standingOrderId = data.reminderScheduleId;
   const transactionId = data.TransactionID;
   const status = data.status ?? data.Status;
+logger.debug(`<<< Exiting optionalFields(data=${data})`, { "event.action": "optionalFields" });
   return {
     ...(standingOrderId === undefined ? {} : { standingOrderId }),
     ...(transactionId === undefined ? {} : { transactionId }),
@@ -64,18 +72,23 @@ function optionalFields(data: Record<string, string>): Partial<RatibaCallback> {
  * header or its `responseCode` is missing.
  */
 export function parseRatibaCallback(body: unknown): RatibaCallback {
+logger.debug(`>>> Entering parseRatibaCallback(body=${body})`, { "event.action": "parseRatibaCallback" });
   if (!isRecord(body)) {
     throw new ValidationError('parseRatibaCallback', [{ path: 'body', message: 'is required' }]);
   }
   const header = pick(body, 'responseHeader', 'ResponseHeader');
+logger.debug(`parseRatibaCallback(body=${body}): header → ${header}`, { "event.action": "parseRatibaCallback" });
   const issues = new Issues();
+logger.debug(`parseRatibaCallback(body=${body}): issues → ${issues}`, { "event.action": "parseRatibaCallback" });
   if (!isRecord(header)) issues.add('responseHeader', 'is required');
   else requireValue(issues, 'responseHeader.responseCode', header.responseCode);
   issues.throwIfAny('parseRatibaCallback');
 
   const head = header as Record<string, unknown>;
   const resultCode = code(head.responseCode);
+logger.debug(`parseRatibaCallback(body=${body}): resultCode → ${resultCode}`, { "event.action": "parseRatibaCallback" });
   const data = readData(pick(body, 'responseBody', 'ResponseBody'));
+logger.debug(`<<< Exiting parseRatibaCallback(body=${body})`, { "event.action": "parseRatibaCallback" });
   return {
     resultCode,
     ok: resultCode === 0,

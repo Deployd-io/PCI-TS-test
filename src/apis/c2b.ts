@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { checkInt, checkPhone, checkShortCode, checkUrl, Issues } from '../core/validate';
 import { str } from '../core/coerce';
 
@@ -67,6 +68,8 @@ const PATHS = {
 
 /** Daraja spells the field `OriginatorCoversationID` in C2B responses; accept both. */
 export function mapC2BResponse(raw: Record<string, unknown>): C2BResponse {
+logger.debug(`>>> Entering mapC2BResponse(raw=${raw})`, { "event.action": "mapC2BResponse", "logrite.raw": raw });
+logger.debug(`<<< Exiting mapC2BResponse(raw=${raw})`, { "event.action": "mapC2BResponse", "logrite.raw": raw });
   return {
     originatorConversationId: str(raw.OriginatorCoversationID ?? raw.OriginatorConversationID),
     responseCode: str(raw.ResponseCode),

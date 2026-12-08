@@ -1,3 +1,4 @@
+const logger = console;
 import { str } from '../core/coerce';
 import { ValidationError } from '../core/errors';
 import { Issues } from '../core/validate';
@@ -40,11 +41,14 @@ const REQUIRED = ['TransactionType', 'TransID', 'TransTime', 'TransAmount', 'Bus
  * `ValidationError` when required keys are missing or values are malformed.
  */
 export function parseC2BNotification(body: unknown): C2BNotification {
+logger.debug(`>>> Entering parseC2BNotification(body=${body})`, { "event.action": "parseC2BNotification" });
   if (!isRecord(body)) {
     throw new ValidationError('parseC2BNotification', [{ path: 'body', message: 'is required' }]);
   }
   const issues = new Issues();
+logger.debug(`parseC2BNotification(body=${body}): issues → ${issues}`, { "event.action": "parseC2BNotification" });
   const usable = new Set(REQUIRED.filter((key) => requireValue(issues, key, body[key])));
+logger.debug(`parseC2BNotification(body=${body}): usable → ${usable}`, { "event.action": "parseC2BNotification" });
   const transTime = usable.has('TransTime')
     ? readTimestamp(issues, 'TransTime', body.TransTime)
     : undefined;
@@ -56,6 +60,7 @@ export function parseC2BNotification(body: unknown): C2BNotification {
     : readCents(issues, 'OrgAccountBalance', body.OrgAccountBalance);
   issues.throwIfAny('parseC2BNotification');
 
+logger.debug(`<<< Exiting parseC2BNotification(body=${body})`, { "event.action": "parseC2BNotification" });
   return {
     transactionType: str(body.TransactionType),
     transId: str(body.TransID),

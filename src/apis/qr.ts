@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { str } from '../core/coerce';
 import { checkInt, checkPhone, checkShortCode, Issues } from '../core/validate';
 
@@ -67,8 +68,10 @@ const PHONE_TYPES: ReadonlySet<QrType> = new Set(['sendMoney', 'sendToBusiness']
 
 /** Checks the credit party against the type and returns the value to send as `CPI`. */
 function checkCreditParty(issues: Issues, type: QrType, value: string | number): string {
+logger.debug(`>>> Entering checkCreditParty(issues=${issues},type=${type},value=${value})`, { "event.action": "checkCreditParty", "logrite.issues": issues, "logrite.type": type, "logrite.value": value });
   if (PHONE_TYPES.has(type)) return checkPhone(issues, 'creditParty', String(value));
   checkShortCode(issues, 'creditParty', value);
+logger.debug(`<<< Exiting checkCreditParty(issues=${issues},type=${type},value=${value})`, { "event.action": "checkCreditParty", "logrite.issues": issues, "logrite.type": type, "logrite.value": value });
   return String(value);
 }
 
