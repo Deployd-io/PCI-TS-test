@@ -1,3 +1,4 @@
+const logger = console;
 import { code, str } from '../core/coerce';
 import { ValidationError } from '../core/errors';
 import { Issues } from '../core/validate';
@@ -41,16 +42,20 @@ const PATH = 'Body.stkCallback';
  * Throws `ValidationError` when required keys are missing or metadata values are malformed.
  */
 export function parseStkCallback(body: unknown): StkCallback {
+  logger.debug(`>>> Entering parseStkCallback(body=${body})`, { "event.action": "parseStkCallback" });
   const stk = isRecord(body) && isRecord(body.Body) ? body.Body.stkCallback : undefined;
   if (!isRecord(stk)) {
+    logger.debug(`parseStkCallback(body=${body}): stk → ${stk}`, { "event.action": "parseStkCallback" });
     throw new ValidationError('parseStkCallback', [{ path: PATH, message: 'is required' }]);
   }
   const issues = new Issues();
+  logger.debug(`parseStkCallback(body=${body}): issues → ${issues}`, { "event.action": "parseStkCallback" });
   for (const key of ['MerchantRequestID', 'CheckoutRequestID', 'ResultCode']) {
     requireValue(issues, `${PATH}.${key}`, stk[key]);
   }
 
   const resultCode = code(stk.ResultCode);
+  logger.debug(`parseStkCallback(body=${body}): resultCode → ${resultCode}`, { "event.action": "parseStkCallback" });
   const result: StkCallback = {
     merchantRequestId: str(stk.MerchantRequestID),
     checkoutRequestId: str(stk.CheckoutRequestID),
@@ -65,6 +70,7 @@ export function parseStkCallback(body: unknown): StkCallback {
   }
 
   issues.throwIfAny('parseStkCallback');
+  logger.debug(`<<< Exiting parseStkCallback(body=${body})`, { "event.action": "parseStkCallback" });
   return result;
 }
 
@@ -73,11 +79,14 @@ export function parseStkCallback(body: unknown): StkCallback {
  * malformed amounts and dates are recorded in `issues`.
  */
 function readMetadata(raw: Record<string, unknown>, issues: Issues): StkCallbackMetadata {
+  logger.debug(`>>> Entering readMetadata(raw=${raw},issues=${issues})`, { "event.action": "readMetadata", "logrite.raw": raw, "logrite.issues": issues });
   const items = flatten(raw.Item, 'Name');
   const path = `${PATH}.CallbackMetadata`;
+  logger.debug(`readMetadata(raw=${raw},issues=${issues}): items → ${items}`, { "event.action": "readMetadata", "logrite.raw": raw, "logrite.issues": issues });
   const metadata: StkCallbackMetadata = {};
   if (Object.hasOwn(items, 'Amount')) {
     const amount = readCents(issues, `${path}.Amount`, items.Amount);
+    logger.warn(`readMetadata(raw=${raw},issues=${issues}): amount → ${amount}`, { "event.action": "readMetadata", "logrite.raw": raw, "logrite.issues": issues });
     if (amount !== undefined) metadata.amountCents = amount;
   }
   if (Object.hasOwn(items, 'MpesaReceiptNumber')) {
@@ -85,12 +94,15 @@ function readMetadata(raw: Record<string, unknown>, issues: Issues): StkCallback
   }
   if (Object.hasOwn(items, 'Balance')) {
     const balance = readCents(issues, `${path}.Balance`, items.Balance);
+    logger.warn(`readMetadata(raw=${raw},issues=${issues}): balance → ${balance}`, { "event.action": "readMetadata", "logrite.raw": raw, "logrite.issues": issues });
     if (balance !== undefined) metadata.balanceCents = balance;
   }
   if (Object.hasOwn(items, 'TransactionDate')) {
     const date = readTimestamp(issues, `${path}.TransactionDate`, items.TransactionDate);
+    logger.debug(`readMetadata(raw=${raw},issues=${issues}): date → ${date}`, { "event.action": "readMetadata", "logrite.raw": raw, "logrite.issues": issues });
     if (date) metadata.transactionDate = date;
   }
   if (Object.hasOwn(items, 'PhoneNumber')) metadata.phoneNumber = str(items.PhoneNumber);
+  logger.debug(`<<< Exiting readMetadata(raw=${raw},issues=${issues})`, { "event.action": "readMetadata", "logrite.raw": raw, "logrite.issues": issues });
   return metadata;
 }

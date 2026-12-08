@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { checkInt, checkPhone, checkShortCode, checkUrl, Issues } from '../core/validate';
 import { str } from '../core/coerce';
 
@@ -67,6 +68,8 @@ const PATHS = {
 
 /** Daraja spells the field `OriginatorCoversationID` in C2B responses; accept both. */
 export function mapC2BResponse(raw: Record<string, unknown>): C2BResponse {
+  logger.debug(`>>> Entering mapC2BResponse(raw=${raw})`, { "event.action": "mapC2BResponse", "logrite.raw": raw });
+  logger.debug(`<<< Exiting mapC2BResponse(raw=${raw})`, { "event.action": "mapC2BResponse", "logrite.raw": raw });
   return {
     originatorConversationId: str(raw.OriginatorCoversationID ?? raw.OriginatorConversationID),
     responseCode: str(raw.ResponseCode),
@@ -76,8 +79,11 @@ export function mapC2BResponse(raw: Record<string, unknown>): C2BResponse {
 }
 
 async function registerUrls(ctx: Context, input: C2BRegisterInput): Promise<C2BResponse> {
+  logger.debug(`>>> Entering registerUrls(ctx=<redacted>,input=${input})`, { "event.action": "registerUrls" });
   const issues = new Issues();
   const production = ctx.environment === 'production';
+  logger.debug(`registerUrls(ctx=<redacted>,input=${input}): issues → ${issues}`, { "event.action": "registerUrls" });
+  logger.debug(`registerUrls(ctx=<redacted>,input=${input}): production → ${production}`, { "event.action": "registerUrls" });
   checkShortCode(issues, 'shortCode', input.shortCode);
   for (const field of ['confirmationUrl', 'validationUrl'] as const) {
     checkUrl(issues, field, input[field], { production, blockKeywords: production });
@@ -93,12 +99,15 @@ async function registerUrls(ctx: Context, input: C2BRegisterInput): Promise<C2BR
     ConfirmationURL: input.confirmationUrl,
     ValidationURL: input.validationUrl,
   });
+  logger.debug(`<<< Exiting registerUrls(ctx=<redacted>,input=${input})`, { "event.action": "registerUrls" });
   return mapC2BResponse(raw);
 }
 
 async function simulate(ctx: Context, input: C2BSimulateInput): Promise<C2BResponse> {
+  logger.debug(`>>> Entering simulate(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, billRefNumber=${input?.billRefNumber}])`, { "event.action": "simulate" });
   const issues = new Issues();
   if (ctx.environment !== 'sandbox') {
+    logger.debug(`simulate(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, billRefNumber=${input?.billRefNumber}]): issues → ${issues}`, { "event.action": "simulate" });
     issues.add('environment', 'must be sandbox; Daraja does not support simulation in production');
   }
   checkShortCode(issues, 'shortCode', input.shortCode);
@@ -107,6 +116,7 @@ async function simulate(ctx: Context, input: C2BSimulateInput): Promise<C2BRespo
   }
   checkInt(issues, 'amount', input.amount, { min: 1 });
   const phone = checkPhone(issues, 'phoneNumber', input.phoneNumber);
+  logger.debug(`simulate(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, billRefNumber=${input?.billRefNumber}]): phone → <redacted>`, { "event.action": "simulate" });
   if (input.type === 'paybill' && !input.billRefNumber) {
     issues.add('billRefNumber', 'is required for paybill payments');
   }
@@ -119,11 +129,14 @@ async function simulate(ctx: Context, input: C2BSimulateInput): Promise<C2BRespo
     Msisdn: Number(phone),
     BillRefNumber: input.type === 'till' ? null : input.billRefNumber,
   });
+  logger.debug(`<<< Exiting simulate(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, billRefNumber=${input?.billRefNumber}])`, { "event.action": "simulate" });
   return mapC2BResponse(raw);
 }
 
 /** Customer to Business (C2B) payment notifications. */
 export function c2b(ctx: Context): C2BApi {
+  logger.debug(`>>> Entering c2b(ctx=<redacted>)`, { "event.action": "c2b" });
+  logger.debug(`<<< Exiting c2b(ctx=<redacted>)`, { "event.action": "c2b" });
   return {
     registerUrls: (input) => registerUrls(ctx, input),
     simulate: (input) => simulate(ctx, input),

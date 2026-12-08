@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { formatTimestamp } from '../core/time';
 import { code, str } from '../core/coerce';
 import {
@@ -101,8 +102,11 @@ function password(
 }
 
 async function send(ctx: Context, input: StkPushInput): Promise<StkPushResponse> {
+  logger.debug(`>>> Entering send(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, partyB=${input?.partyB}, callbackUrl=${input?.callbackUrl}, accountReference=${input?.accountReference}, description=${input?.description}])`, { "event.action": "send" });
   const issues = new Issues();
   const production = ctx.environment === 'production';
+  logger.debug(`send(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, partyB=${input?.partyB}, callbackUrl=${input?.callbackUrl}, accountReference=${input?.accountReference}, description=${input?.description}]): issues → ${issues}`, { "event.action": "send" });
+  logger.debug(`send(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, partyB=${input?.partyB}, callbackUrl=${input?.callbackUrl}, accountReference=${input?.accountReference}, description=${input?.description}]): production → ${production}`, { "event.action": "send" });
   const passkey = ctx.config.passkey;
   if (!passkey) issues.add('passkey', 'is required in the client config for stkPush');
   checkShortCode(issues, 'shortCode', input.shortCode);
@@ -111,6 +115,7 @@ async function send(ctx: Context, input: StkPushInput): Promise<StkPushResponse>
   }
   checkInt(issues, 'amount', input.amount, { min: 1 });
   const phone = checkPhone(issues, 'phoneNumber', input.phoneNumber);
+  logger.debug(`send(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, partyB=${input?.partyB}, callbackUrl=${input?.callbackUrl}, accountReference=${input?.accountReference}, description=${input?.description}]): phone → <redacted>`, { "event.action": "send" });
   if (input.partyB !== undefined) checkShortCode(issues, 'partyB', input.partyB);
   checkUrl(issues, 'callbackUrl', input.callbackUrl, { production });
   checkLength(issues, 'accountReference', input.accountReference, {
@@ -134,6 +139,7 @@ async function send(ctx: Context, input: StkPushInput): Promise<StkPushResponse>
     TransactionDesc: input.description || 'Payment',
   });
 
+  logger.debug(`<<< Exiting send(ctx=<redacted>,input=[shortCode=${input?.shortCode}, amount=${input?.amount}, partyB=${input?.partyB}, callbackUrl=${input?.callbackUrl}, accountReference=${input?.accountReference}, description=${input?.description}])`, { "event.action": "send" });
   return {
     merchantRequestId: str(raw.MerchantRequestID),
     checkoutRequestId: str(raw.CheckoutRequestID),
@@ -145,8 +151,10 @@ async function send(ctx: Context, input: StkPushInput): Promise<StkPushResponse>
 }
 
 async function query(ctx: Context, input: StkQueryInput): Promise<StkQueryResponse> {
+  logger.debug(`>>> Entering query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
   const issues = new Issues();
   const passkey = ctx.config.passkey;
+  logger.debug(`query(ctx=<redacted>,input=${input}): issues → ${issues}`, { "event.action": "query" });
   if (!passkey) issues.add('passkey', 'is required in the client config for stkPush');
   checkShortCode(issues, 'shortCode', input.shortCode);
   checkLength(issues, 'checkoutRequestId', input.checkoutRequestId, {
@@ -162,6 +170,7 @@ async function query(ctx: Context, input: StkQueryInput): Promise<StkQueryRespon
     CheckoutRequestID: input.checkoutRequestId,
   });
 
+  logger.debug(`<<< Exiting query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
   return {
     merchantRequestId: str(raw.MerchantRequestID),
     checkoutRequestId: str(raw.CheckoutRequestID),
@@ -175,6 +184,8 @@ async function query(ctx: Context, input: StkQueryInput): Promise<StkQueryRespon
 
 /** M-Pesa Express (STK push). */
 export function stkPush(ctx: Context): StkPushApi {
+  logger.debug(`>>> Entering stkPush(ctx=<redacted>)`, { "event.action": "stkPush" });
+  logger.debug(`<<< Exiting stkPush(ctx=<redacted>)`, { "event.action": "stkPush" });
   return {
     send: (input) => send(ctx, input),
     query: (input) => query(ctx, input),

@@ -1,3 +1,4 @@
+const logger = console;
 import { DarajaApiError, NetworkError } from './errors';
 
 /** Where and how requests are sent. `createContext` builds one per client. */
@@ -27,7 +28,10 @@ export interface RequestInit {
 }
 
 /** Most APIs answer "0"; C2B URL registration answers "00000000". */
-const allZeros = (code: string): boolean => /^0+$/.test(code);
+const allZeros = (code: string): boolean => {
+    logger.debug(`>>> Entering allZeros(code=${code})`, { "event.action": "allZeros", "logrite.code": code });
+    return /^0+$/.test(code);
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -41,9 +45,12 @@ const asString = (value: unknown): string | undefined =>
  * with HTML or plain text, which is kept so the error can still carry it.
  */
 function parse(text: string): { json: true; value: unknown } | { json: false; value: string } {
+  logger.debug(`>>> Entering parse(text=${text})`, { "event.action": "parse", "logrite.text": text });
   try {
     return { json: true, value: JSON.parse(text) };
   } catch {
+    logger.error(`Exception in parse(text=${text}): (no error binding)`, { "event.action": "parse", "event.category": "process", "logrite.text": text });
+    logger.debug(`<<< Exiting parse(text=${text})`, { "event.action": "parse", "logrite.text": text });
     return { json: false, value: text };
   }
 }
@@ -54,7 +61,9 @@ function parse(text: string): { json: true; value: unknown } | { json: false; va
  * `rescode`, `Status_Message` and `resmsg` instead, read when the gateway fields are absent.
  */
 function rejection(status: number, body: unknown): DarajaApiError {
+  logger.debug(`>>> Entering rejection(status=${status},body=${body})`, { "event.action": "rejection", "logrite.status": status });
   if (!isRecord(body)) return new DarajaApiError({ status, body });
+  logger.debug(`<<< Exiting rejection(status=${status},body=${body})`, { "event.action": "rejection", "logrite.status": status });
   return new DarajaApiError({
     status,
     body,
