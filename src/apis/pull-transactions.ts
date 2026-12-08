@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { isBlank, isRecord, readCents, requireValue } from '../callbacks/shared';
 import { str } from '../core/coerce';
 import { DarajaApiError } from '../core/errors';
@@ -137,6 +138,7 @@ async function register(ctx: Context, input: PullRegisterInput): Promise<PullReg
   const status = str(raw.ResponseStatus ?? raw['Response Status']);
   const description = str(raw.ResponseDescription ?? raw['Response Description']);
   if (status !== REGISTERED && status !== ALREADY_REGISTERED) {
+    logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1.5 / 8.2.4-8.2.6] action=account.lifecycle outcome=failure op=register reason=DarajaApiError`, { "event.action": "account.lifecycle", "event.category": "iam", "event.outcome": "failure", "compliance.controls": ["LC-EVT-ACCOUNT-LIFECYCLE"] });
     throw new DarajaApiError({
       status: 200,
       body: raw,
@@ -144,6 +146,7 @@ async function register(ctx: Context, input: PullRegisterInput): Promise<PullReg
       errorMessage: description,
     });
   }
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1.5 / 8.2.4-8.2.6] action=account.lifecycle outcome=success op=register`, { "event.action": "account.lifecycle", "event.category": "iam", "event.outcome": "success", "compliance.controls": ["LC-EVT-ACCOUNT-LIFECYCLE"] });
   return {
     responseRefId: str(raw.ResponseRefID),
     status,
