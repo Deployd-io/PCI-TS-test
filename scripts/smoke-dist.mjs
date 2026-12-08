@@ -1,3 +1,4 @@
+const logger = console;
 // Smoke test for the built package: imports `mpesa-api` through package.json "exports",
 // makes a B2C call against a stubbed fetch, and checks the security credential decrypts
 // with the test key (a throwaway fixture, not a Safaricom certificate).
@@ -29,6 +30,8 @@ const mpesa = createMpesa({
   initiator: { name: 'smoke', password: 'Safaricom999!*!', certificate: fixture('test-cert.pem') },
   fetch,
 });
+// SUGGESTED FIX (review before applying): move this credential out of source (line 28: hardcoded-password-assignment-value) — Load the secret from a vault or environment variable at runtime, and rotate the one that was committed.
+// SUGGESTED FIX (review before applying): move this credential out of source (line 29: hardcoded-password-assignment-value) — Load the secret from a vault or environment variable at runtime, and rotate the one that was committed.
 
 const res = await mpesa.b2c.pay({
   originatorConversationId: 'smoke-1',
