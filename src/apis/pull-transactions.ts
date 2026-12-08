@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { isBlank, isRecord, readCents, requireValue } from '../callbacks/shared';
 import { str } from '../core/coerce';
 import { DarajaApiError } from '../core/errors';
@@ -118,8 +119,10 @@ const NONE_FOUND = '1001';
 const ISO_DATE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/;
 
 async function register(ctx: Context, input: PullRegisterInput): Promise<PullRegisterResponse> {
+  logger.debug(`>>> Entering register(ctx=<redacted>,input=${input})`, { "event.action": "register" });
   const issues = new Issues();
   checkShortCode(issues, 'shortCode', input.shortCode);
+  logger.debug(`register(ctx=<redacted>,input=${input}): issues → ${issues}`, { "event.action": "register" });
   const nominatedNumber = checkPhone(issues, 'nominatedNumber', input.nominatedNumber);
   checkUrl(issues, 'callbackUrl', input.callbackUrl, {
     production: ctx.environment === 'production',
@@ -135,6 +138,9 @@ async function register(ctx: Context, input: PullRegisterInput): Promise<PullReg
   // Registration answers with ResponseStatus rather than ResponseCode, so it is checked here.
   // The live sandbox spells its keys with spaces ("Response Status"); the portal doesn't.
   const status = str(raw.ResponseStatus ?? raw['Response Status']);
+  logger.debug(`register(ctx=<redacted>,input=${input}): nominatedNumber → ${nominatedNumber}`, { "event.action": "register" });
+  logger.debug(`register(ctx=<redacted>,input=${input}): status → ${status}`, { "event.action": "register" });
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1.5 / 8.2.4-8.2.6] action=account.lifecycle outcome=failure op=register reason=DarajaApiError`, { "event.action": "account.lifecycle", "event.category": "iam", "event.outcome": "failure", "compliance.controls": ["LC-EVT-ACCOUNT-LIFECYCLE"] });
   const description = str(raw.ResponseDescription ?? raw['Response Description']);
   if (status !== REGISTERED && status !== ALREADY_REGISTERED) {
     throw new DarajaApiError({
@@ -144,6 +150,7 @@ async function register(ctx: Context, input: PullRegisterInput): Promise<PullReg
       errorMessage: description,
     });
   }
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1.5 / 8.2.4-8.2.6] action=account.lifecycle outcome=success op=register`, { "event.action": "account.lifecycle", "event.category": "iam", "event.outcome": "success", "compliance.controls": ["LC-EVT-ACCOUNT-LIFECYCLE"] });
   return {
     responseRefId: str(raw.ResponseRefID),
     status,
@@ -154,30 +161,41 @@ async function register(ctx: Context, input: PullRegisterInput): Promise<PullReg
   };
 }
 
-const isDate = (value: Date): boolean => value instanceof Date && !Number.isNaN(value.getTime());
+const isDate = (value: Date): boolean => {
+    logger.debug(`>>> Entering isDate(value=${value})`, { "event.action": "isDate", "logrite.value": value });
+    return value instanceof Date && !Number.isNaN(value.getTime());
+};
 
 /** Checks a query's input and returns the offset to send. */
 function checkQuery(input: PullQueryInput): number {
+  logger.debug(`>>> Entering checkQuery(input=${input})`, { "event.action": "checkQuery" });
   const issues = new Issues();
   checkShortCode(issues, 'shortCode', input.shortCode);
+  logger.debug(`checkQuery(input=${input}): issues → ${issues}`, { "event.action": "checkQuery" });
   if (!isDate(input.from)) issues.add('from', 'must be a valid date');
   if (!isDate(input.to)) issues.add('to', 'must be a valid date');
   else if (isDate(input.from) && input.to < input.from) issues.add('to', 'must not be before from');
   const offset = input.offset ?? 0;
   checkInt(issues, 'offset', offset, { min: 0 });
   issues.throwIfAny('pullTransactions.query');
+  logger.debug(`<<< Exiting checkQuery(input=${input})`, { "event.action": "checkQuery" });
   return offset;
 }
 
 /** Reads an ISO date, recording an issue when it isn't one. */
 function readIsoDate(issues: Issues, path: string, value: unknown): Date | undefined {
+  logger.debug(`>>> Entering readIsoDate(issues=${issues},path=${path},value=${value})`, { "event.action": "readIsoDate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   const match = typeof value === 'string' ? ISO_DATE.exec(value) : null;
   // A date without a zone is read as EAT, Daraja's time zone, never the host's. A `+0300`
   // offset becomes `+03:00`, the form every engine's Date parses.
   const zone = match?.[2]?.replace(/^([+-]\d{2})(\d{2})$/, '$1:$2') ?? '+03:00';
+  logger.debug(`readIsoDate(issues=${issues},path=${path},value=${value}): match → ${match}`, { "event.action": "readIsoDate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
+  logger.debug(`readIsoDate(issues=${issues},path=${path},value=${value}): zone → ${zone}`, { "event.action": "readIsoDate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   const date = match ? new Date(`${match[1]}${zone}`) : undefined;
   if (date && isDate(date)) return date;
+  logger.debug(`readIsoDate(issues=${issues},path=${path},value=${value}): date → ${date}`, { "event.action": "readIsoDate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   issues.add(path, 'must be an ISO date');
+  logger.debug(`<<< Exiting readIsoDate(issues=${issues},path=${path},value=${value})`, { "event.action": "readIsoDate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   return undefined;
 }
 
@@ -217,18 +235,22 @@ function readTransaction(
  * string such as `"[[]]"`, or the "1001" code, means no transactions.
  */
 function readTransactions(raw: Record<string, unknown>): PullTransaction[] {
+  logger.debug(`>>> Entering readTransactions(raw=${raw})`, { "event.action": "readTransactions", "logrite.raw": raw });
   const list = raw.Response ?? raw.Transaction;
   if (str(raw.ResponseCode) === NONE_FOUND || !Array.isArray(list)) return [];
   const issues = new Issues();
+  logger.debug(`readTransactions(raw=${raw}): issues → ${issues}`, { "event.action": "readTransactions", "logrite.raw": raw });
   const transactions = list
     .flat()
     .map((item, index) => readTransaction(issues, item, index))
     .filter((t): t is PullTransaction => t !== undefined);
   issues.throwIfAny('pullTransactions.query');
+  logger.debug(`<<< Exiting readTransactions(raw=${raw})`, { "event.action": "readTransactions", "logrite.raw": raw });
   return transactions;
 }
 
 async function query(ctx: Context, input: PullQueryInput): Promise<PullQueryResponse> {
+  logger.debug(`>>> Entering query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
   const offset = checkQuery(input);
   const raw = await ctx.post<Record<string, unknown>>(
     QUERY_PATH,
@@ -240,6 +262,7 @@ async function query(ctx: Context, input: PullQueryInput): Promise<PullQueryResp
     },
     { success: (code) => code === FOUND || code === NONE_FOUND },
   );
+  logger.debug(`<<< Exiting query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
   return {
     transactions: readTransactions(raw),
     // The portal sample says ResponseRefID; the live sandbox sends RequestID.
@@ -277,6 +300,8 @@ async function* all(
 
 /** Pull Transactions. */
 export function pullTransactions(ctx: Context): PullTransactionsApi {
+  logger.debug(`>>> Entering pullTransactions(ctx=<redacted>)`, { "event.action": "pullTransactions" });
+  logger.debug(`<<< Exiting pullTransactions(ctx=<redacted>)`, { "event.action": "pullTransactions" });
   return {
     register: (input) => register(ctx, input),
     query: (input) => query(ctx, input),

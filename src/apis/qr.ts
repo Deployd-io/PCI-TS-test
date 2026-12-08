@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { str } from '../core/coerce';
 import { checkInt, checkPhone, checkShortCode, Issues } from '../core/validate';
 
@@ -67,17 +68,22 @@ const PHONE_TYPES: ReadonlySet<QrType> = new Set(['sendMoney', 'sendToBusiness']
 
 /** Checks the credit party against the type and returns the value to send as `CPI`. */
 function checkCreditParty(issues: Issues, type: QrType, value: string | number): string {
+  logger.debug(`>>> Entering checkCreditParty(issues=${issues},type=${type},value=${value})`, { "event.action": "checkCreditParty", "logrite.issues": issues, "logrite.type": type, "logrite.value": value });
   if (PHONE_TYPES.has(type)) return checkPhone(issues, 'creditParty', String(value));
   checkShortCode(issues, 'creditParty', value);
+  logger.debug(`<<< Exiting checkCreditParty(issues=${issues},type=${type},value=${value})`, { "event.action": "checkCreditParty", "logrite.issues": issues, "logrite.type": type, "logrite.value": value });
   return String(value);
 }
 
 async function generate(ctx: Context, input: QrInput): Promise<QrResponse> {
+  logger.debug(`>>> Entering generate(ctx=<redacted>,input=${input})`, { "event.action": "generate" });
   const issues = new Issues();
   if (!input.merchantName?.trim()) issues.add('merchantName', 'is required');
+  logger.debug(`generate(ctx=<redacted>,input=${input}): issues → ${issues}`, { "event.action": "generate" });
   if (!input.reference?.trim()) issues.add('reference', 'is required');
   checkInt(issues, 'amount', input.amount, { min: 1 });
   const trxCode = Object.hasOwn(TRX_CODES, input.type) ? TRX_CODES[input.type] : undefined;
+  logger.debug(`generate(ctx=<redacted>,input=${input}): trxCode → ${trxCode}`, { "event.action": "generate" });
   if (trxCode === undefined) {
     issues.add(
       'type',
@@ -86,6 +92,7 @@ async function generate(ctx: Context, input: QrInput): Promise<QrResponse> {
   }
   // The credit party's form depends on the type, so it is only checked for a known type.
   const cpi = trxCode ? checkCreditParty(issues, input.type, input.creditParty) : '';
+  logger.debug(`generate(ctx=<redacted>,input=${input}): cpi → ${cpi}`, { "event.action": "generate" });
   const size = input.size ?? DEFAULT_SIZE;
   checkInt(issues, 'size', size, { min: 1 });
   issues.throwIfAny('qr.generate');
@@ -98,6 +105,7 @@ async function generate(ctx: Context, input: QrInput): Promise<QrResponse> {
     CPI: cpi,
     Size: String(size),
   });
+  logger.debug(`<<< Exiting generate(ctx=<redacted>,input=${input})`, { "event.action": "generate" });
   return {
     qrCode: str(raw.QRCode),
     ...(raw.RequestID == null ? {} : { requestId: str(raw.RequestID) }),
@@ -109,6 +117,8 @@ async function generate(ctx: Context, input: QrInput): Promise<QrResponse> {
 
 /** Dynamic QR codes. */
 export function qr(ctx: Context): QrApi {
+  logger.debug(`>>> Entering qr(ctx=<redacted>)`, { "event.action": "qr" });
+  logger.debug(`<<< Exiting qr(ctx=<redacted>)`, { "event.action": "qr" });
   return {
     generate: (input) => generate(ctx, input),
   };

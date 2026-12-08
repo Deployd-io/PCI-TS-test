@@ -1,5 +1,6 @@
 import { isRecord } from '../callbacks/shared';
 import type { Context } from '../client';
+const logger = console;
 import { str } from '../core/coerce';
 import { DarajaApiError } from '../core/errors';
 import { formatEatDate } from '../core/time';
@@ -105,24 +106,34 @@ const FREQUENCIES: Record<RatibaFrequency, string> = {
   yearly: '9',
 };
 
-const isDate = (value: Date): boolean => value instanceof Date && !Number.isNaN(value.getTime());
-const isFilled = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+const isDate = (value: Date): boolean => {
+    logger.debug(`>>> Entering isDate(value=${value})`, { "event.action": "isDate", "logrite.value": value });
+    return value instanceof Date && !Number.isNaN(value.getTime());
+};
+const isFilled = (value: unknown): boolean => {
+    logger.debug(`>>> Entering isFilled(value=${value})`, { "event.action": "isFilled", "logrite.value": value });
+    return typeof value === 'string' && value.trim() !== '';
+};
 
 /** Checks the start and end dates. */
 function checkDates(issues: Issues, input: RatibaStandingOrderInput): void {
+  logger.debug(`>>> Entering checkDates(issues=${issues},input=[name=${input?.name}, shortCode=${input?.shortCode}, amount=${input?.amount}, startDate=${input?.startDate}, endDate=${input?.endDate}, accountReference=${input?.accountReference}, description=${input?.description}, callbackUrl=${input?.callbackUrl}, requestRefId=${input?.requestRefId}])`, { "event.action": "checkDates", "logrite.issues": issues });
   const start = isDate(input.startDate);
   if (!start) issues.add('startDate', 'must be a valid date');
   if (!isDate(input.endDate)) issues.add('endDate', 'must be a valid date');
   // Compared as the EAT days sent, so a one-day order can end earlier in the day it starts.
   else if (start && formatEatDate(input.endDate) < formatEatDate(input.startDate)) {
     issues.add('endDate', 'must not be before startDate');
+    logger.debug(`<<< Exiting checkDates(issues=${issues},input=[name=${input?.name}, shortCode=${input?.shortCode}, amount=${input?.amount}, startDate=${input?.startDate}, endDate=${input?.endDate}, accountReference=${input?.accountReference}, description=${input?.description}, callbackUrl=${input?.callbackUrl}, requestRefId=${input?.requestRefId}])`, { "event.action": "checkDates", "logrite.issues": issues });
   }
 }
 
 /** Checks `type` and `frequency`, which must be own keys of their tables. */
 function checkChoices(issues: Issues, input: RatibaStandingOrderInput): void {
+  logger.debug(`>>> Entering checkChoices(issues=${issues},input=[name=${input?.name}, shortCode=${input?.shortCode}, amount=${input?.amount}, startDate=${input?.startDate}, endDate=${input?.endDate}, accountReference=${input?.accountReference}, description=${input?.description}, callbackUrl=${input?.callbackUrl}, requestRefId=${input?.requestRefId}])`, { "event.action": "checkChoices", "logrite.issues": issues });
   if (!Object.hasOwn(TYPES, input.type)) issues.add('type', "must be 'paybill' or 'till'");
   if (!Object.hasOwn(FREQUENCIES, input.frequency)) {
+    logger.debug(`<<< Exiting checkChoices(issues=${issues},input=[name=${input?.name}, shortCode=${input?.shortCode}, amount=${input?.amount}, startDate=${input?.startDate}, endDate=${input?.endDate}, accountReference=${input?.accountReference}, description=${input?.description}, callbackUrl=${input?.callbackUrl}, requestRefId=${input?.requestRefId}])`, { "event.action": "checkChoices", "logrite.issues": issues });
     issues.add(
       'frequency',
       "must be 'once', 'daily', 'weekly', 'biweekly', 'monthly', 'bimonthly', 'quarterly', 'halfYearly' or 'yearly'",
@@ -199,6 +210,8 @@ async function createStandingOrder(
 
 /** M-Pesa Ratiba standing orders. */
 export function ratiba(ctx: Context): RatibaApi {
+  logger.debug(`>>> Entering ratiba(ctx=<redacted>)`, { "event.action": "ratiba" });
+  logger.debug(`<<< Exiting ratiba(ctx=<redacted>)`, { "event.action": "ratiba" });
   return {
     createStandingOrder: (input) => createStandingOrder(ctx, input),
   };
