@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { checkInt, checkLength } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import { checkParty, type InitiatorResponse } from './shared';
@@ -36,6 +37,8 @@ export interface ReversalApi {
 const PATH = '/mpesa/reversal/v1/request';
 
 function request(ctx: Context, input: ReversalInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering request(ctx=<redacted>,input=${input})`, { "event.action": "request" });
+  logger.debug(`<<< Exiting request(ctx=<redacted>,input=${input})`, { "event.action": "request" });
   return initiatorRequest(ctx, {
     api: 'reversal.request',
     path: PATH,
@@ -65,6 +68,8 @@ function request(ctx: Context, input: ReversalInput): Promise<InitiatorResponse>
 
 /** Transaction reversals. */
 export function reversal(ctx: Context): ReversalApi {
+  logger.debug(`>>> Entering reversal(ctx=<redacted>)`, { "event.action": "reversal" });
+  logger.debug(`<<< Exiting reversal(ctx=<redacted>)`, { "event.action": "reversal" });
   return {
     request: (input) => request(ctx, input),
   };
