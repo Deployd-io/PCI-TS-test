@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { checkLength } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import {
@@ -37,6 +38,8 @@ export interface AccountBalanceApi {
 const PATH = '/mpesa/accountbalance/v1/query';
 
 function query(ctx: Context, input: AccountBalanceInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
+  logger.debug(`<<< Exiting query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
   return initiatorRequest(ctx, {
     api: 'accountBalance.query',
     path: PATH,
@@ -58,6 +61,8 @@ function query(ctx: Context, input: AccountBalanceInput): Promise<InitiatorRespo
 
 /** Account Balance queries. */
 export function accountBalance(ctx: Context): AccountBalanceApi {
+  logger.debug(`>>> Entering accountBalance(ctx=<redacted>)`, { "event.action": "accountBalance" });
+  logger.debug(`<<< Exiting accountBalance(ctx=<redacted>)`, { "event.action": "accountBalance" });
   return {
     query: (input) => query(ctx, input),
   };

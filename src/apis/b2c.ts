@@ -2,6 +2,7 @@ import type { Context } from '../client';
 import { checkInt, checkLength, checkPhone, checkShortCode, type Issues } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import type { InitiatorResponse } from './shared';
+const logger = console;
 
 /** The kind of B2C payment (`CommandID`). Promotion payments send a congratulatory SMS. */
 export type B2CCommand = 'SalaryPayment' | 'BusinessPayment' | 'PromotionPayment';
@@ -74,7 +75,9 @@ interface B2CSend {
 
 /** Validates and sends a B2C-shaped request with a generated or given conversation ID. */
 function send(ctx: Context, call: B2CSend): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering send(ctx=<redacted>,call=${call})`, { "event.action": "send", "logrite.call": call });
   const { input } = call;
+  logger.debug(`<<< Exiting send(ctx=<redacted>,call=${call})`, { "event.action": "send", "logrite.call": call });
   return initiatorRequest(ctx, {
     api: call.api,
     path: call.path,
@@ -110,6 +113,8 @@ function send(ctx: Context, call: B2CSend): Promise<InitiatorResponse> {
 }
 
 function pay(ctx: Context, input: B2CInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering pay(ctx=<redacted>,input=[originatorConversationId=${input?.originatorConversationId}, amount=${input?.amount}, shortCode=${input?.shortCode}, remarks=${input?.remarks}, resultUrl=${input?.resultUrl}, queueTimeoutUrl=${input?.queueTimeoutUrl}, occasion=${input?.occasion}])`, { "event.action": "pay" });
+  logger.debug(`<<< Exiting pay(ctx=<redacted>,input=[originatorConversationId=${input?.originatorConversationId}, amount=${input?.amount}, shortCode=${input?.shortCode}, remarks=${input?.remarks}, resultUrl=${input?.resultUrl}, queueTimeoutUrl=${input?.queueTimeoutUrl}, occasion=${input?.occasion}])`, { "event.action": "pay" });
   return send(ctx, {
     api: 'b2c.pay',
     path: PATH,
@@ -124,6 +129,8 @@ function pay(ctx: Context, input: B2CInput): Promise<InitiatorResponse> {
 }
 
 function payToPochi(ctx: Context, input: B2CPochiInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering payToPochi(ctx=<redacted>,input=${input})`, { "event.action": "payToPochi" });
+  logger.debug(`<<< Exiting payToPochi(ctx=<redacted>,input=${input})`, { "event.action": "payToPochi" });
   return send(ctx, {
     api: 'b2c.payToPochi',
     path: POCHI_PATH,
@@ -134,6 +141,8 @@ function payToPochi(ctx: Context, input: B2CPochiInput): Promise<InitiatorRespon
 
 /** Business to Customer (B2C) payments. */
 export function b2c(ctx: Context): B2CApi {
+  logger.debug(`>>> Entering b2c(ctx=<redacted>)`, { "event.action": "b2c" });
+  logger.debug(`<<< Exiting b2c(ctx=<redacted>)`, { "event.action": "b2c" });
   return {
     pay: (input) => pay(ctx, input),
     payToPochi: (input) => payToPochi(ctx, input),

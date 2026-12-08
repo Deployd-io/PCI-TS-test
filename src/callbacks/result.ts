@@ -1,3 +1,4 @@
+const logger = console;
 import { code, str } from '../core/coerce';
 import { ValidationError } from '../core/errors';
 import { parseB2CDateTime } from '../core/time';
@@ -52,32 +53,40 @@ const B2C_DATETIME_KEYS = new Set(['TransactionCompletedDateTime']);
  * keys are missing or a date is malformed.
  */
 export function parseResult(body: unknown): DarajaResult {
+  logger.debug(`>>> Entering parseResult(body=${body})`, { "event.action": "parseResult" });
   const result = isRecord(body) ? body.Result : undefined;
   if (!isRecord(result)) {
+    logger.debug(`parseResult(body=${body}): result → ${result}`, { "event.action": "parseResult" });
     throw new ValidationError('parseResult', [{ path: 'Result', message: 'is required' }]);
   }
   const issues = new Issues();
+  logger.debug(`parseResult(body=${body}): issues → ${issues}`, { "event.action": "parseResult" });
   const typeOk = requireValue(issues, 'Result.ResultType', result.ResultType);
+  logger.debug(`parseResult(body=${body}): typeOk → ${typeOk}`, { "event.action": "parseResult" });
   for (const key of ['ResultCode', 'OriginatorConversationID', 'ConversationID']) {
     requireValue(issues, `Result.${key}`, result[key]);
   }
 
   const resultType = code(result.ResultType);
+  logger.debug(`parseResult(body=${body}): resultType → ${resultType}`, { "event.action": "parseResult" });
   if (typeOk && typeof resultType !== 'number') {
     issues.add('Result.ResultType', 'must be a number');
   }
 
   const parameters = readParameters(result.ResultParameters, issues);
+  logger.debug(`parseResult(body=${body}): parameters → ${parameters}`, { "event.action": "parseResult" });
 
   const referenceData: Record<string, string> = {};
   const refs = isRecord(result.ReferenceData)
     ? flatten(result.ReferenceData.ReferenceItem, 'Key')
     : {};
   for (const [key, value] of Object.entries(refs)) setOwn(referenceData, key, str(value));
+  logger.debug(`parseResult(body=${body}): refs → ${refs}`, { "event.action": "parseResult" });
 
   issues.throwIfAny('parseResult');
 
   const resultCode = code(result.ResultCode);
+  logger.debug(`<<< Exiting parseResult(body=${body})`, { "event.action": "parseResult" });
   return {
     resultType: typeof resultType === 'number' ? resultType : 0,
     resultCode,
@@ -96,12 +105,16 @@ type ParameterValue = string | number | Date;
 
 /** Flattens `ResultParameters` by `Key`, converting each value with `readParameter`. */
 function readParameters(raw: unknown, issues: Issues): Record<string, ParameterValue> {
+  logger.debug(`>>> Entering readParameters(raw=${raw},issues=${issues})`, { "event.action": "readParameters", "logrite.raw": raw, "logrite.issues": issues });
   const parameters: Record<string, ParameterValue> = {};
   const flat = isRecord(raw) ? flatten(raw.ResultParameter, 'Key') : {};
   for (const [key, value] of Object.entries(flat)) {
     const converted = readParameter(issues, key, value);
+    logger.debug(`readParameters(raw=${raw},issues=${issues}): converted → ${converted}`, { "event.action": "readParameters", "logrite.raw": raw, "logrite.issues": issues });
     if (converted !== undefined) setOwn(parameters, key, converted);
   }
+  logger.debug(`readParameters(raw=${raw},issues=${issues}): flat → ${flat}`, { "event.action": "readParameters", "logrite.raw": raw, "logrite.issues": issues });
+  logger.debug(`<<< Exiting readParameters(raw=${raw},issues=${issues})`, { "event.action": "readParameters", "logrite.raw": raw, "logrite.issues": issues });
   return parameters;
 }
 
@@ -111,17 +124,20 @@ function readParameters(raw: unknown, issues: Issues): Record<string, ParameterV
  * `issues` and dropped.
  */
 function readParameter(issues: Issues, key: string, value: unknown): ParameterValue | undefined {
+  logger.debug(`>>> Entering readParameter(issues=${issues},key=${key},value=${value})`, { "event.action": "readParameter", "logrite.issues": issues, "logrite.key": key, "logrite.value": value });
   const path = `Result.ResultParameters.${key}`;
   if (TIMESTAMP_KEYS.has(key)) return readTimestamp(issues, path, value);
   if (B2C_DATETIME_KEYS.has(key)) {
     try {
       return parseB2CDateTime(str(value));
     } catch {
+      logger.error(`Exception in readParameter(issues=${issues},key=${key},value=${value}): (no error binding)`, { "event.action": "readParameter", "event.category": "process", "logrite.issues": issues, "logrite.key": key, "logrite.value": value });
       issues.add(path, 'must be a dd.MM.yyyy HH:mm:ss timestamp');
       return undefined;
     }
   }
   if (typeof value === 'number' || typeof value === 'string') return value;
   if (typeof value === 'boolean') return String(value);
+  logger.debug(`<<< Exiting readParameter(issues=${issues},key=${key},value=${value})`, { "event.action": "readParameter", "logrite.issues": issues, "logrite.key": key, "logrite.value": value });
   return undefined;
 }

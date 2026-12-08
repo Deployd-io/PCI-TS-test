@@ -1,5 +1,6 @@
 import { isRecord } from '../callbacks/shared';
 import type { Context } from '../client';
+const logger = console;
 import { str } from '../core/coerce';
 import { DarajaApiError } from '../core/errors';
 import { formatEatDateTime } from '../core/time';
@@ -153,7 +154,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A Safaricom number in the national `07…`/`01…` form Bill Manager uses. */
 function checkNationalPhone(issues: Issues, path: string, value: string): string {
+  logger.debug(`>>> Entering checkNationalPhone(issues=${issues},path=${path},value=${value})`, { "event.action": "checkNationalPhone", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   const phone = checkPhone(issues, path, value);
+  logger.debug(`checkNationalPhone(issues=${issues},path=${path},value=${value}): phone → <redacted>`, { "event.action": "checkNationalPhone", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
+  logger.debug(`<<< Exiting checkNationalPhone(issues=${issues},path=${path},value=${value})`, { "event.action": "checkNationalPhone", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   return /^254\d{9}$/.test(phone) ? `0${phone.slice(3)}` : phone;
 }
 
@@ -162,8 +166,10 @@ function checkNationalPhone(issues: Issues, path: string, value: string): string
  * `rescode`, `resmsg` and sometimes `Status_Message`, not `ResponseCode`.
  */
 function checkRescode(raw: Record<string, unknown>): void {
+  logger.debug(`>>> Entering checkRescode(raw=${raw})`, { "event.action": "checkRescode", "logrite.raw": raw });
   const code = str(raw.rescode);
   if (code === OK) return;
+  logger.debug(`<<< Exiting checkRescode(raw=${raw})`, { "event.action": "checkRescode", "logrite.raw": raw });
   throw new DarajaApiError({
     status: 200,
     body: raw,
@@ -172,8 +178,14 @@ function checkRescode(raw: Record<string, unknown>): void {
   });
 }
 
-const isFilled = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
-const isDate = (value: Date): boolean => value instanceof Date && !Number.isNaN(value.getTime());
+const isFilled = (value: unknown): boolean => {
+    logger.debug(`>>> Entering isFilled(value=${value})`, { "event.action": "isFilled", "logrite.value": value });
+    return typeof value === 'string' && value.trim() !== '';
+};
+const isDate = (value: Date): boolean => {
+    logger.debug(`>>> Entering isDate(value=${value})`, { "event.action": "isDate", "logrite.value": value });
+    return value instanceof Date && !Number.isNaN(value.getTime());
+};
 const REQUIRED_TEXT = [
   'externalReference',
   'billedFullName',
@@ -198,11 +210,13 @@ function invoiceItems(
 
 /** Checks that the optional invoice lines are a list, then validates each one. */
 function checkItems(issues: Issues, items: unknown, prefix: string): Record<string, string>[] {
+  logger.debug(`>>> Entering checkItems(issues=${issues},items=${items},prefix=${prefix})`, { "event.action": "checkItems", "logrite.issues": issues, "logrite.items": items, "logrite.prefix": prefix });
   if (items === undefined) return [];
   if (!Array.isArray(items)) {
     issues.add(`${prefix}invoiceItems`, 'must be a list');
     return [];
   }
+  logger.debug(`<<< Exiting checkItems(issues=${issues},items=${items},prefix=${prefix})`, { "event.action": "checkItems", "logrite.issues": issues, "logrite.items": items, "logrite.prefix": prefix });
   return invoiceItems(issues, items as BillManagerInvoiceItem[], prefix);
 }
 
@@ -245,7 +259,9 @@ function invoiceBody(
  * `appKey` header. `optIn` doesn't use this: it is the call that issues the key.
  */
 function post(ctx: Context, path: string, body: unknown): Promise<Record<string, unknown>> {
+  logger.debug(`>>> Entering post(ctx=<redacted>,path=${path},body=${body})`, { "event.action": "post", "logrite.path": path });
   const appKey = ctx.config.billManager?.appKey;
+  logger.debug(`<<< Exiting post(ctx=<redacted>,path=${path},body=${body})`, { "event.action": "post", "logrite.path": path });
   return ctx.post<Record<string, unknown>>(
     `${BASE}/${path}`,
     body,
@@ -255,7 +271,9 @@ function post(ctx: Context, path: string, body: unknown): Promise<Record<string,
 
 /** Maps an invoicing or cancelling answer after checking its `rescode`. */
 function response(raw: Record<string, unknown>): BillManagerResponse {
+  logger.debug(`>>> Entering response(raw=${raw})`, { "event.action": "response", "logrite.raw": raw });
   checkRescode(raw);
+  logger.debug(`<<< Exiting response(raw=${raw})`, { "event.action": "response", "logrite.raw": raw });
   return {
     ...(raw.Status_Message == null ? {} : { statusMessage: str(raw.Status_Message) }),
     message: str(raw.resmsg),
@@ -292,6 +310,8 @@ async function sendInvoices(
 
 /** Maps a cancel answer, keeping Daraja's `errors` list. */
 function cancelResponse(raw: Record<string, unknown>): BillManagerCancelResponse {
+  logger.debug(`>>> Entering cancelResponse(raw=${raw})`, { "event.action": "cancelResponse", "logrite.raw": raw });
+  logger.debug(`<<< Exiting cancelResponse(raw=${raw})`, { "event.action": "cancelResponse", "logrite.raw": raw });
   return { ...response(raw), errors: Array.isArray(raw.errors) ? raw.errors : [] };
 }
 
@@ -332,15 +352,20 @@ const ACKNOWLEDGED_TEXT = [
 
 /** Validates an acknowledgement and returns its body. */
 function acknowledgementBody(input: BillManagerAcknowledgement): Record<string, unknown> {
+  logger.debug(`>>> Entering acknowledgementBody(input=[paymentDate=${input?.paymentDate}, paidAmount=${input?.paidAmount}, accountReference=${input?.accountReference}, transactionId=${input?.transactionId}, invoiceName=${input?.invoiceName}, externalReference=${input?.externalReference}])`, { "event.action": "acknowledgementBody" });
   const issues = new Issues();
   const paid = isDate(input.paymentDate);
+  logger.debug(`acknowledgementBody(input=[paymentDate=${input?.paymentDate}, paidAmount=${input?.paidAmount}, accountReference=${input?.accountReference}, transactionId=${input?.transactionId}, invoiceName=${input?.invoiceName}, externalReference=${input?.externalReference}]): issues → ${issues}`, { "event.action": "acknowledgementBody" });
+  logger.debug(`acknowledgementBody(input=[paymentDate=${input?.paymentDate}, paidAmount=${input?.paidAmount}, accountReference=${input?.accountReference}, transactionId=${input?.transactionId}, invoiceName=${input?.invoiceName}, externalReference=${input?.externalReference}]): paid → ${paid}`, { "event.action": "acknowledgementBody" });
   if (!paid) issues.add('paymentDate', 'must be a valid date');
   checkInt(issues, 'paidAmount', input.paidAmount, { min: 1 });
   const phone = checkNationalPhone(issues, 'phoneNumber', input.phoneNumber);
+  logger.debug(`acknowledgementBody(input=[paymentDate=${input?.paymentDate}, paidAmount=${input?.paidAmount}, accountReference=${input?.accountReference}, transactionId=${input?.transactionId}, invoiceName=${input?.invoiceName}, externalReference=${input?.externalReference}]): phone → <redacted>`, { "event.action": "acknowledgementBody" });
   for (const field of ACKNOWLEDGED_TEXT) {
     if (!isFilled(input[field])) issues.add(field, 'is required');
   }
   issues.throwIfAny('billManager.acknowledgePayment');
+  logger.debug(`<<< Exiting acknowledgementBody(input=[paymentDate=${input?.paymentDate}, paidAmount=${input?.paidAmount}, accountReference=${input?.accountReference}, transactionId=${input?.transactionId}, invoiceName=${input?.invoiceName}, externalReference=${input?.externalReference}])`, { "event.action": "acknowledgementBody" });
   return {
     paymentDate: formatEatDateTime(input.paymentDate).slice(0, 10),
     paidAmount: String(input.paidAmount),
@@ -363,12 +388,15 @@ async function acknowledgePayment(
 
 /** Validates an opt-in and returns its body. */
 function optInBody(ctx: Context, input: BillManagerOptInInput): Record<string, unknown> {
+  logger.debug(`>>> Entering optInBody(ctx=<redacted>,input=[shortCode=${input?.shortCode}, officialContact=${input?.officialContact}, sendReminders=${input?.sendReminders}, callbackUrl=${input?.callbackUrl}])`, { "event.action": "optInBody" });
   const issues = new Issues();
   checkShortCode(issues, 'shortCode', input.shortCode);
+  logger.debug(`optInBody(ctx=<redacted>,input=[shortCode=${input?.shortCode}, officialContact=${input?.officialContact}, sendReminders=${input?.sendReminders}, callbackUrl=${input?.callbackUrl}]): issues → ${issues}`, { "event.action": "optInBody" });
   if (typeof input.email !== 'string' || !EMAIL.test(input.email)) {
     issues.add('email', 'must be an email address');
   }
   const officialContact = checkNationalPhone(issues, 'officialContact', input.officialContact);
+  logger.debug(`optInBody(ctx=<redacted>,input=[shortCode=${input?.shortCode}, officialContact=${input?.officialContact}, sendReminders=${input?.sendReminders}, callbackUrl=${input?.callbackUrl}]): officialContact → ${officialContact}`, { "event.action": "optInBody" });
   if (typeof input.sendReminders !== 'boolean') {
     issues.add('sendReminders', 'must be true or false');
   }
@@ -376,6 +404,7 @@ function optInBody(ctx: Context, input: BillManagerOptInInput): Record<string, u
     production: ctx.environment === 'production',
   });
   issues.throwIfAny('billManager.optIn');
+  logger.debug(`<<< Exiting optInBody(ctx=<redacted>,input=[shortCode=${input?.shortCode}, officialContact=${input?.officialContact}, sendReminders=${input?.sendReminders}, callbackUrl=${input?.callbackUrl}])`, { "event.action": "optInBody" });
   return {
     shortcode: String(input.shortCode),
     email: input.email,
@@ -401,6 +430,8 @@ async function optIn(
 
 /** Bill Manager. */
 export function billManager(ctx: Context): BillManagerApi {
+  logger.debug(`>>> Entering billManager(ctx=<redacted>)`, { "event.action": "billManager" });
+  logger.debug(`<<< Exiting billManager(ctx=<redacted>)`, { "event.action": "billManager" });
   return {
     optIn: (input) => optIn(ctx, input),
     sendInvoice: (invoice) => sendInvoice(ctx, invoice),

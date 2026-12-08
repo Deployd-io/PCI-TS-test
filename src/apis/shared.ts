@@ -1,3 +1,4 @@
+const logger = console;
 import { str } from '../core/coerce';
 import { checkPhone, type Issues } from '../core/validate';
 
@@ -19,6 +20,8 @@ export interface InitiatorResponse {
 
 /** Maps Daraja's acknowledgement body to `InitiatorResponse`, keeping the body in `raw`. */
 export function mapInitiatorResponse(raw: Record<string, unknown>): InitiatorResponse {
+  logger.debug(`>>> Entering mapInitiatorResponse(raw=${raw})`, { "event.action": "mapInitiatorResponse", "logrite.raw": raw });
+  logger.debug(`<<< Exiting mapInitiatorResponse(raw=${raw})`, { "event.action": "mapInitiatorResponse", "logrite.raw": raw });
   return {
     conversationId: str(raw.ConversationID),
     originatorConversationId: str(raw.OriginatorConversationID),
@@ -42,6 +45,8 @@ const IDENTIFIER_CODES: Record<IdentifierType, string> = {
  * means shortcode. Returns `undefined` for an unknown type, which `checkIdentifierType` reports.
  */
 export function identifierTypeCode(type: IdentifierType | undefined): string | undefined {
+  logger.debug(`>>> Entering identifierTypeCode(type=${type})`, { "event.action": "identifierTypeCode", "logrite.type": type });
+  logger.debug(`<<< Exiting identifierTypeCode(type=${type})`, { "event.action": "identifierTypeCode", "logrite.type": type });
   return IDENTIFIER_CODES[type ?? 'shortcode'];
 }
 
@@ -62,7 +67,9 @@ export function checkParty(
 
 /** Reports an `identifierType` outside `IdentifierType`, as plain JavaScript callers can pass one. */
 export function checkIdentifierType(issues: Issues, type: IdentifierType | undefined): void {
+  logger.debug(`>>> Entering checkIdentifierType(issues=${issues},type=${type})`, { "event.action": "checkIdentifierType", "logrite.issues": issues, "logrite.type": type });
   if (identifierTypeCode(type) === undefined) {
     issues.add('identifierType', "must be 'shortcode', 'till' or 'msisdn'");
+    logger.debug(`<<< Exiting checkIdentifierType(issues=${issues},type=${type})`, { "event.action": "checkIdentifierType", "logrite.issues": issues, "logrite.type": type });
   }
 }

@@ -1,4 +1,5 @@
 import type { Context } from '../client';
+const logger = console;
 import { checkLength } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import {
@@ -43,6 +44,8 @@ export interface TransactionStatusApi {
 const PATH = '/mpesa/transactionstatus/v1/query';
 
 function query(ctx: Context, input: TransactionStatusInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
+  logger.debug(`<<< Exiting query(ctx=<redacted>,input=${input})`, { "event.action": "query" });
   return initiatorRequest(ctx, {
     api: 'transactionStatus.query',
     path: PATH,
@@ -73,6 +76,8 @@ function query(ctx: Context, input: TransactionStatusInput): Promise<InitiatorRe
 
 /** Transaction Status queries. */
 export function transactionStatus(ctx: Context): TransactionStatusApi {
+  logger.debug(`>>> Entering transactionStatus(ctx=<redacted>)`, { "event.action": "transactionStatus" });
+  logger.debug(`<<< Exiting transactionStatus(ctx=<redacted>)`, { "event.action": "transactionStatus" });
   return {
     query: (input) => query(ctx, input),
   };
