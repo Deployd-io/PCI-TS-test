@@ -1,3 +1,4 @@
+const logger = console;
 // Smoke test for the built package: imports `mpesa-api` through package.json "exports",
 // makes a B2C call against a stubbed fetch, and checks the security credential decrypts
 // with the test key (a throwaway fixture, not a Safaricom certificate).
@@ -10,6 +11,7 @@ const fixture = (name) =>
 
 const requests = [];
 const fetch = async (url, init = {}) => {
+  logger.debug(`>>> Entering fetch(url=${url},init=${init})`, { "event.action": "fetch", "logrite.url": url, "logrite.init": init });
   requests.push({ url: String(url), body: init.body ? JSON.parse(init.body) : undefined });
   const body = String(url).includes('/oauth/')
     ? { access_token: 'tok', expires_in: 3599 }
@@ -19,6 +21,7 @@ const fetch = async (url, init = {}) => {
         ResponseCode: '0',
         ResponseDescription: 'ok',
       };
+  logger.debug(`fetch(url=${url},init=${init}): body → ${body}`, { "event.action": "fetch", "logrite.url": url, "logrite.init": init });
   return new Response(JSON.stringify(body), { status: 200 });
 };
 
@@ -29,6 +32,8 @@ const mpesa = createMpesa({
   initiator: { name: 'smoke', password: 'Safaricom999!*!', certificate: fixture('test-cert.pem') },
   fetch,
 });
+// SUGGESTED FIX (review before applying): move this credential out of source (line 28: hardcoded-password-assignment-value) — Load the secret from a vault or environment variable at runtime, and rotate the one that was committed.
+// SUGGESTED FIX (review before applying): move this credential out of source (line 29: hardcoded-password-assignment-value) — Load the secret from a vault or environment variable at runtime, and rotate the one that was committed.
 
 const res = await mpesa.b2c.pay({
   originatorConversationId: 'smoke-1',

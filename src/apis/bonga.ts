@@ -1,5 +1,6 @@
 import { isRecord, readCents } from '../callbacks/shared';
 import type { Context } from '../client';
+const logger = console;
 import { code, str } from '../core/coerce';
 import { DarajaApiError } from '../core/errors';
 import { checkInt, checkPhone, checkShortCode, Issues } from '../core/validate';
@@ -88,6 +89,7 @@ const DECIMAL = /^\d+(?:\.\d+)?$/;
  * `responseCode` isn't 200. Bonga answers with `header.responseCode`, not `ResponseCode`.
  */
 function checkHeader(raw: Record<string, unknown>): Record<string, unknown> {
+  logger.debug(`>>> Entering checkHeader(raw=${raw})`, { "event.action": "checkHeader", "logrite.raw": raw });
   const header = isRecord(raw.header) ? raw.header : {};
   if (code(header.responseCode) !== OK) {
     const responseCode = str(header.responseCode);
@@ -103,15 +105,21 @@ function checkHeader(raw: Record<string, unknown>): Record<string, unknown> {
 
 /** Reads a whole number sent as a string or a number, recording an issue otherwise. */
 function readInteger(issues: Issues, path: string, value: unknown): number {
+  logger.debug(`>>> Entering readInteger(issues=${issues},path=${path},value=${value})`, { "event.action": "readInteger", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   const text = str(value);
   if (!INTEGER.test(text)) issues.add(path, 'must be an integer');
+  logger.debug(`readInteger(issues=${issues},path=${path},value=${value}): text → ${text}`, { "event.action": "readInteger", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
+  logger.debug(`<<< Exiting readInteger(issues=${issues},path=${path},value=${value})`, { "event.action": "readInteger", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   return Number(text);
 }
 
 /** Reads a positive decimal sent as a string or a number, recording an issue otherwise. */
 function readRate(issues: Issues, path: string, value: unknown): number {
+  logger.debug(`>>> Entering readRate(issues=${issues},path=${path},value=${value})`, { "event.action": "readRate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   const text = str(value);
   if (!DECIMAL.test(text) || Number(text) <= 0) issues.add(path, 'must be a positive number');
+  logger.debug(`readRate(issues=${issues},path=${path},value=${value}): text → ${text}`, { "event.action": "readRate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
+  logger.debug(`<<< Exiting readRate(issues=${issues},path=${path},value=${value})`, { "event.action": "readRate", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   return Number(text);
 }
 
@@ -146,15 +154,25 @@ async function calculatePoints(
   };
 }
 
-const isFilled = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
-const isPositive = (value: number): boolean => Number.isFinite(value) && value > 0;
-const toCents = (shillings: number): number => Math.round(shillings * 100);
+const isFilled = (value: unknown): boolean => {
+    logger.debug(`>>> Entering isFilled(value=${value})`, { "event.action": "isFilled", "logrite.value": value });
+    return typeof value === 'string' && value.trim() !== '';
+};
+const isPositive = (value: number): boolean => {
+    logger.debug(`>>> Entering isPositive(value=${value})`, { "event.action": "isPositive", "logrite.value": value });
+    return Number.isFinite(value) && value > 0;
+};
+const toCents = (shillings: number): number => {
+    logger.debug(`>>> Entering toCents(shillings=${shillings})`, { "event.action": "toCents", "logrite.shillings": shillings });
+    return Math.round(shillings * 100);
+};
 
 /**
  * Checks that `amount` is a positive number of shillings and cents. Whether it matches
  * `points × rate` is left to Daraja: the portal's own sample sends one that doesn't.
  */
 function checkAmount(issues: Issues, input: BongaRedeemInput): void {
+  logger.debug(`>>> Entering checkAmount(issues=${issues},input=[shortCode=${input?.shortCode}, points=${input?.points}, amount=${input?.amount}, rate=${input?.rate}])`, { "event.action": "checkAmount", "logrite.issues": issues });
   if (!isPositive(input.amount)) {
     issues.add('amount', 'must be a positive number');
     return;
@@ -162,11 +180,15 @@ function checkAmount(issues: Issues, input: BongaRedeemInput): void {
   if (Math.abs(toCents(input.amount) - input.amount * 100) > 1e-6) {
     issues.add('amount', 'must have at most 2 decimal places');
   }
+  logger.debug(`<<< Exiting checkAmount(issues=${issues},input=[shortCode=${input?.shortCode}, points=${input?.points}, amount=${input?.amount}, rate=${input?.rate}])`, { "event.action": "checkAmount", "logrite.issues": issues });
 }
 
 async function redeem(ctx: Context, input: BongaRedeemInput): Promise<BongaRedeemResponse> {
+  logger.debug(`>>> Entering redeem(ctx=<redacted>,input=[shortCode=${input?.shortCode}, points=${input?.points}, amount=${input?.amount}, rate=${input?.rate}])`, { "event.action": "redeem" });
   const issues = new Issues();
   const phone = checkPhone(issues, 'phoneNumber', input.phoneNumber);
+  logger.debug(`redeem(ctx=<redacted>,input=[shortCode=${input?.shortCode}, points=${input?.points}, amount=${input?.amount}, rate=${input?.rate}]): issues → ${issues}`, { "event.action": "redeem" });
+  logger.debug(`redeem(ctx=<redacted>,input=[shortCode=${input?.shortCode}, points=${input?.points}, amount=${input?.amount}, rate=${input?.rate}]): phone → <redacted>`, { "event.action": "redeem" });
   checkShortCode(issues, 'shortCode', input.shortCode);
   if (!isFilled(input.accountNumber)) issues.add('accountNumber', 'is required');
   checkInt(issues, 'points', input.points, { min: 1 });
@@ -183,6 +205,7 @@ async function redeem(ctx: Context, input: BongaRedeemInput): Promise<BongaRedee
     accountNumber: input.accountNumber,
   });
   const header = checkHeader(raw);
+  logger.debug(`<<< Exiting redeem(ctx=<redacted>,input=[shortCode=${input?.shortCode}, points=${input?.points}, amount=${input?.amount}, rate=${input?.rate}])`, { "event.action": "redeem" });
   return {
     requestRefId: str(header.requestRefId),
     responseCode: code(header.responseCode),
@@ -193,6 +216,8 @@ async function redeem(ctx: Context, input: BongaRedeemInput): Promise<BongaRedee
 
 /** Lipa na Bonga. */
 export function bonga(ctx: Context): BongaApi {
+  logger.debug(`>>> Entering bonga(ctx=<redacted>)`, { "event.action": "bonga" });
+  logger.debug(`<<< Exiting bonga(ctx=<redacted>)`, { "event.action": "bonga" });
   return {
     calculatePoints: (input) => calculatePoints(ctx, input),
     redeem: (input) => redeem(ctx, input),

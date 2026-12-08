@@ -1,3 +1,4 @@
+const logger = console;
 import { ValidationError, type ValidationIssue } from './errors';
 
 /** Collects validation issues so every problem is reported in a single error. */
@@ -7,7 +8,9 @@ export class Issues {
 
   /** Records one problem. `path` is the input field's name, `message` completes a sentence after it. */
   add(path: string, message: string): void {
+    logger.debug(`>>> Entering add(path=${path},message=${message})`, { "event.action": "add", "logrite.path": path, "logrite.message": message });
     this.list.push({ path, message });
+    logger.debug(`<<< Exiting add(path=${path},message=${message})`, { "event.action": "add", "logrite.path": path, "logrite.message": message });
   }
 
   /**
@@ -15,7 +18,9 @@ export class Issues {
    * the call (`b2c.pay`) and prefixes the error message.
    */
   throwIfAny(context: string): void {
+    logger.debug(`>>> Entering throwIfAny(context=${context})`, { "event.action": "throwIfAny" });
     if (this.list.length > 0) {
+      logger.debug(`<<< Exiting throwIfAny(context=${context})`, { "event.action": "throwIfAny" });
       throw new ValidationError(context, this.list);
     }
   }
@@ -26,8 +31,12 @@ export class Issues {
  * Accepts `07…`, `01…`, `+254…` and `254…`, ignoring spaces. Returns undefined when invalid.
  */
 export function normalisePhone(value: string): string | undefined {
+  logger.debug(`>>> Entering normalisePhone(value=${value})`, { "event.action": "normalisePhone", "logrite.value": value });
   const digits = value.replace(/\s+/g, '').replace(/^\+/, '');
   const national = /^0[17]\d{8}$/.test(digits) ? `254${digits.slice(1)}` : digits;
+  logger.debug(`normalisePhone(value=${value}): digits → ${digits}`, { "event.action": "normalisePhone", "logrite.value": value });
+  logger.debug(`normalisePhone(value=${value}): national → ${national}`, { "event.action": "normalisePhone", "logrite.value": value });
+  logger.debug(`<<< Exiting normalisePhone(value=${value})`, { "event.action": "normalisePhone", "logrite.value": value });
   return /^254[17]\d{8}$/.test(national) ? national : undefined;
 }
 
@@ -36,11 +45,14 @@ export function normalisePhone(value: string): string | undefined {
  * send the normalised value. An invalid number is recorded and returned unchanged.
  */
 export function checkPhone(issues: Issues, path: string, value: string): string {
+  logger.debug(`>>> Entering checkPhone(issues=${issues},path=${path},value=${value})`, { "event.action": "checkPhone", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   const phone = normalisePhone(value);
   if (phone === undefined) {
     issues.add(path, 'must be a Safaricom number like 2547XXXXXXXX or 07XXXXXXXX');
     return value;
   }
+  logger.debug(`checkPhone(issues=${issues},path=${path},value=${value}): phone → <redacted>`, { "event.action": "checkPhone", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
+  logger.debug(`<<< Exiting checkPhone(issues=${issues},path=${path},value=${value})`, { "event.action": "checkPhone", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   return phone;
 }
 
@@ -120,7 +132,9 @@ export function checkUrl(
 
 /** Checks an organisation shortcode (paybill, till or HO number): 5 to 7 digits. */
 export function checkShortCode(issues: Issues, path: string, value: number | string): void {
+  logger.debug(`>>> Entering checkShortCode(issues=${issues},path=${path},value=${value})`, { "event.action": "checkShortCode", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   if (!/^\d{5,7}$/.test(String(value))) {
     issues.add(path, 'must be a 5 to 7 digit shortcode');
+    logger.debug(`<<< Exiting checkShortCode(issues=${issues},path=${path},value=${value})`, { "event.action": "checkShortCode", "logrite.issues": issues, "logrite.path": path, "logrite.value": value });
   }
 }

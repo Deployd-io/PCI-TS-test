@@ -1,3 +1,4 @@
+const logger = console;
 /** Base class for every error thrown by mpesa-api. */
 export class MpesaError extends Error {
   /**
@@ -10,7 +11,10 @@ export class MpesaError extends Error {
 
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options);
+    logger.debug(`>>> Entering constructor(message=${message},options=${options})`, { "event.action": "constructor", "logrite.message": message, "logrite.options": options });
     this.name = new.target.name;
+    logger.debug(`constructor(message=${message},options=${options}): this.name → ${this.name}`, { "event.action": "constructor", "logrite.message": message, "logrite.options": options });
+    logger.debug(`<<< Exiting constructor(message=${message},options=${options})`, { "event.action": "constructor", "logrite.message": message, "logrite.options": options });
   }
 }
 
@@ -29,7 +33,10 @@ export class ValidationError extends MpesaError {
 
   constructor(context: string, issues: ValidationIssue[]) {
     super(`${context}: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`);
+    logger.debug(`>>> Entering constructor(context=${context},issues=${issues})`, { "event.action": "constructor", "logrite.issues": issues });
     this.issues = issues;
+    logger.debug(`constructor(context=${context},issues=${issues}): this.issues → ${this.issues}`, { "event.action": "constructor", "logrite.issues": issues });
+    logger.debug(`<<< Exiting constructor(context=${context},issues=${issues})`, { "event.action": "constructor", "logrite.issues": issues });
   }
 }
 
@@ -48,8 +55,12 @@ export class AuthError extends MpesaError {
 
   constructor(message: string, status: number, errorCode?: string, options?: { cause?: unknown }) {
     super(message, options);
+    logger.debug(`>>> Entering constructor(message=${message},status=${status},errorCode=${errorCode},options=${options})`, { "event.action": "constructor", "logrite.message": message, "logrite.status": status, "logrite.errorCode": errorCode, "logrite.options": options });
     this.status = status;
+    logger.debug(`constructor(message=${message},status=${status},errorCode=${errorCode},options=${options}): this.status → ${this.status}`, { "event.action": "constructor", "logrite.message": message, "logrite.status": status, "logrite.errorCode": errorCode, "logrite.options": options });
     this.errorCode = errorCode;
+    logger.debug(`constructor(message=${message},status=${status},errorCode=${errorCode},options=${options}): this.errorCode → ${this.errorCode}`, { "event.action": "constructor", "logrite.message": message, "logrite.status": status, "logrite.errorCode": errorCode, "logrite.options": options });
+    logger.debug(`<<< Exiting constructor(message=${message},status=${status},errorCode=${errorCode},options=${options})`, { "event.action": "constructor", "logrite.message": message, "logrite.status": status, "logrite.errorCode": errorCode, "logrite.options": options });
   }
 }
 
@@ -73,13 +84,21 @@ export class DarajaApiError extends MpesaError {
     errorMessage?: string;
     body: unknown;
   }) {
+    logger.debug(`>>> Entering constructor(details=${details})`, { "event.action": "constructor", "logrite.details": details });
     const summary = [details.errorCode, details.errorMessage].filter(Boolean).join(' ');
     super(`Daraja request failed with status ${details.status}${summary ? `: ${summary}` : ''}`);
+    logger.debug(`constructor(details=${details}): summary → ${summary}`, { "event.action": "constructor", "logrite.details": details });
     this.status = details.status;
+    logger.debug(`constructor(details=${details}): this.status → ${this.status}`, { "event.action": "constructor", "logrite.details": details });
     this.requestId = details.requestId;
+    logger.debug(`constructor(details=${details}): this.requestId → ${this.requestId}`, { "event.action": "constructor", "logrite.details": details });
     this.errorCode = details.errorCode;
+    logger.debug(`constructor(details=${details}): this.errorCode → ${this.errorCode}`, { "event.action": "constructor", "logrite.details": details });
     this.errorMessage = details.errorMessage;
+    logger.debug(`constructor(details=${details}): this.errorMessage → ${this.errorMessage}`, { "event.action": "constructor", "logrite.details": details });
     this.body = details.body;
+    logger.debug(`constructor(details=${details}): this.body → ${this.body}`, { "event.action": "constructor", "logrite.details": details });
+    logger.debug(`<<< Exiting constructor(details=${details})`, { "event.action": "constructor", "logrite.details": details });
   }
 }
 
