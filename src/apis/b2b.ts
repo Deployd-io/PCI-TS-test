@@ -11,6 +11,7 @@ import {
 } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import type { InitiatorResponse } from './shared';
+const logger = console;
 
 /** Fields shared by every Business to Business (B2B) payment. */
 interface B2BCommon {
@@ -163,7 +164,9 @@ interface B2BCall {
 
 /** Validates and sends a B2B request through the initiator. */
 function b2bRequest(ctx: Context, call: B2BCall): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering b2bRequest(ctx=<redacted>,call=${call})`, { "event.action": "b2bRequest", "logrite.call": call });
   const { input } = call;
+  logger.debug(`<<< Exiting b2bRequest(ctx=<redacted>,call=${call})`, { "event.action": "b2bRequest", "logrite.call": call });
   return initiatorRequest(ctx, {
     api: call.api,
     path: call.path,
@@ -219,6 +222,8 @@ function extraFields(
 }
 
 function payBill(ctx: Context, input: B2BPayBillInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering payBill(ctx=<redacted>,input=${input})`, { "event.action": "payBill" });
+  logger.debug(`<<< Exiting payBill(ctx=<redacted>,input=${input})`, { "event.action": "payBill" });
   return b2bRequest(ctx, {
     api: 'b2b.payBill',
     path: PAYMENT_PATH,
@@ -230,6 +235,8 @@ function payBill(ctx: Context, input: B2BPayBillInput): Promise<InitiatorRespons
 }
 
 function buyGoods(ctx: Context, input: B2BBuyGoodsInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering buyGoods(ctx=<redacted>,input=${input})`, { "event.action": "buyGoods" });
+  logger.debug(`<<< Exiting buyGoods(ctx=<redacted>,input=${input})`, { "event.action": "buyGoods" });
   return b2bRequest(ctx, {
     api: 'b2b.buyGoods',
     path: PAYMENT_PATH,
@@ -241,8 +248,10 @@ function buyGoods(ctx: Context, input: B2BBuyGoodsInput): Promise<InitiatorRespo
 }
 
 function topUpB2C(ctx: Context, input: B2BTopUpInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering topUpB2C(ctx=<redacted>,input=${input})`, { "event.action": "topUpB2C" });
   // Top Up takes no Occassion, so only the account reference and requester are passed on.
   const { accountReference, requester } = input;
+  logger.debug(`<<< Exiting topUpB2C(ctx=<redacted>,input=${input})`, { "event.action": "topUpB2C" });
   return b2bRequest(ctx, {
     api: 'b2b.topUpB2C',
     path: PAYMENT_PATH,
@@ -254,8 +263,10 @@ function topUpB2C(ctx: Context, input: B2BTopUpInput): Promise<InitiatorResponse
 }
 
 function remitTax(ctx: Context, input: B2BTaxInput): Promise<InitiatorResponse> {
+  logger.debug(`>>> Entering remitTax(ctx=<redacted>,input=${input})`, { "event.action": "remitTax" });
   // Only the PRN is passed on: Tax Remittance takes no Requester or Occassion.
   const { accountReference } = input;
+  logger.debug(`<<< Exiting remitTax(ctx=<redacted>,input=${input})`, { "event.action": "remitTax" });
   return b2bRequest(ctx, {
     api: 'b2b.remitTax',
     path: TAX_PATH,
@@ -267,12 +278,17 @@ function remitTax(ctx: Context, input: B2BTaxInput): Promise<InitiatorResponse> 
 }
 
 /** A string with something other than whitespace in it. */
-const isFilled = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+const isFilled = (value: unknown): boolean => {
+    logger.debug(`>>> Entering isFilled(value=${value})`, { "event.action": "isFilled", "logrite.value": value });
+    return typeof value === 'string' && value.trim() !== '';
+};
 
 /** Validates an Express CheckOut push and returns the request ID to send. */
 function checkExpressCheckout(ctx: Context, input: B2BExpressCheckoutInput): string {
+  logger.debug(`>>> Entering checkExpressCheckout(ctx=<redacted>,input=${input})`, { "event.action": "checkExpressCheckout" });
   const issues = new Issues();
   checkInt(issues, 'amount', input.amount, { min: 1 });
+  logger.debug(`checkExpressCheckout(ctx=<redacted>,input=${input}): issues → ${issues}`, { "event.action": "checkExpressCheckout" });
   checkShortCode(issues, 'shortCode', input.shortCode);
   checkShortCode(issues, 'merchantTill', input.merchantTill);
   if (!isFilled(input.paymentReference)) issues.add('paymentReference', 'is required');
@@ -284,6 +300,7 @@ function checkExpressCheckout(ctx: Context, input: B2BExpressCheckoutInput): str
     issues.add('requestRefId', 'is required');
   }
   issues.throwIfAny('b2b.expressCheckout');
+  logger.debug(`<<< Exiting checkExpressCheckout(ctx=<redacted>,input=${input})`, { "event.action": "checkExpressCheckout" });
   return input.requestRefId ?? crypto.randomUUID();
 }
 
@@ -317,6 +334,8 @@ async function expressCheckout(
 
 /** Business to Business (B2B) payments. */
 export function b2b(ctx: Context): B2BApi {
+  logger.debug(`>>> Entering b2b(ctx=<redacted>)`, { "event.action": "b2b" });
+  logger.debug(`<<< Exiting b2b(ctx=<redacted>)`, { "event.action": "b2b" });
   return {
     payBill: (input) => payBill(ctx, input),
     buyGoods: (input) => buyGoods(ctx, input),
