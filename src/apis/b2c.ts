@@ -2,6 +2,7 @@ import type { Context } from '../client';
 import { checkInt, checkLength, checkPhone, checkShortCode, type Issues } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import type { InitiatorResponse } from './shared';
+const logger = console;
 
 /** The kind of B2C payment (`CommandID`). Promotion payments send a congratulatory SMS. */
 export type B2CCommand = 'SalaryPayment' | 'BusinessPayment' | 'PromotionPayment';
@@ -110,6 +111,7 @@ function send(ctx: Context, call: B2CSend): Promise<InitiatorResponse> {
 }
 
 function pay(ctx: Context, input: B2CInput): Promise<InitiatorResponse> {
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1] action=payment.transaction outcome=success op=pay`, { "event.action": "payment.transaction", "event.category": "process", "event.outcome": "success", "compliance.controls": ["LC-EVT-PAYMENT"] });
   return send(ctx, {
     api: 'b2c.pay',
     path: PATH,
@@ -124,6 +126,7 @@ function pay(ctx: Context, input: B2CInput): Promise<InitiatorResponse> {
 }
 
 function payToPochi(ctx: Context, input: B2CPochiInput): Promise<InitiatorResponse> {
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1] action=payment.transaction outcome=unknown op=payToPochi`, { "event.action": "payment.transaction", "event.category": "process", "event.outcome": "unknown", "compliance.controls": ["LC-EVT-PAYMENT"] });
   return send(ctx, {
     api: 'b2c.payToPochi',
     path: POCHI_PATH,

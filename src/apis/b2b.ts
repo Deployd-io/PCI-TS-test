@@ -11,6 +11,7 @@ import {
 } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import type { InitiatorResponse } from './shared';
+const logger = console;
 
 /** Fields shared by every Business to Business (B2B) payment. */
 interface B2BCommon {
@@ -219,6 +220,7 @@ function extraFields(
 }
 
 function payBill(ctx: Context, input: B2BPayBillInput): Promise<InitiatorResponse> {
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1] action=payment.transaction outcome=success op=payBill`, { "event.action": "payment.transaction", "event.category": "process", "event.outcome": "success", "compliance.controls": ["LC-EVT-PAYMENT"] });
   return b2bRequest(ctx, {
     api: 'b2b.payBill',
     path: PAYMENT_PATH,

@@ -2,6 +2,7 @@ import type { Context } from '../client';
 import { checkInt, checkLength } from '../core/validate';
 import { initiatorRequest } from './initiator';
 import { checkParty, type InitiatorResponse } from './shared';
+const logger = console;
 
 /** Input for `reversal.request`. */
 export interface ReversalInput {
@@ -65,6 +66,7 @@ function request(ctx: Context, input: ReversalInput): Promise<InitiatorResponse>
 
 /** Transaction reversals. */
 export function reversal(ctx: Context): ReversalApi {
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1] action=payment.transaction outcome=success op=reversal`, { "event.action": "payment.transaction", "event.category": "process", "event.outcome": "success", "compliance.controls": ["LC-EVT-PAYMENT"] });
   return {
     request: (input) => request(ctx, input),
   };

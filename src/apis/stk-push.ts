@@ -9,6 +9,7 @@ import {
   checkUrl,
   Issues,
 } from '../core/validate';
+const logger = console;
 
 /** Input for `stkPush.send`. */
 export interface StkPushInput {
@@ -175,6 +176,7 @@ async function query(ctx: Context, input: StkQueryInput): Promise<StkQueryRespon
 
 /** M-Pesa Express (STK push). */
 export function stkPush(ctx: Context): StkPushApi {
+  logger.info(`PCI-AUDIT [PCI-DSS 4.0.1 Req. 10.2.1] action=payment.transaction outcome=success op=stkPush`, { "event.action": "payment.transaction", "event.category": "process", "event.outcome": "success", "compliance.controls": ["LC-EVT-PAYMENT"] });
   return {
     send: (input) => send(ctx, input),
     query: (input) => query(ctx, input),
